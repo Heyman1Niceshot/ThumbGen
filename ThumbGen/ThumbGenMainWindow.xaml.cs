@@ -224,10 +224,7 @@ namespace ThumbGen
 
             }
 
-            if (FileManager.Configuration.Options.AutoCheckUpdates)
-            {
-                CheckForUpdates(true);
-            }
+            // update check disabled: the update server (thumbgen.org) no longer exists
         }
 
         private void UpdateCollectorsSelection(ItemCollection items)
@@ -385,6 +382,11 @@ namespace ThumbGen
         private const string UPDATES_REPOSITORY = "http://thumbgen.org/updates";
         private void CheckForUpdates(bool isAutoUpdate)
         {
+            // thumbgen.org is gone (DNS no longer resolves): nothing to check against
+            if (UPDATES_HOST != null)
+            {
+                return;
+            }
             UpdatesManager _updater = new UpdatesManager(isAutoUpdate, UPDATES_HOST, UPDATES_REPOSITORY);
             _updater.Processing += _update_Processing;
             _updater.Processed += _update_Processed;

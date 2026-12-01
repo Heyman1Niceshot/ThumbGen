@@ -1094,7 +1094,7 @@
                                 <Button Content="Reset settings" x:Name="ResetAllButton" Click="ResetAllButton_Click" Width="75" HorizontalAlignment="Left" Margin="5"/>
                             </GroupBox>
                             <CheckBox Margin="10" ToolTip="If checked the program checks at startup if there's a new version available"
-                                              IsChecked="{Binding AutoCheckUpdates}" VerticalAlignment="Center">Check for updates at startup</CheckBox>
+                                              IsChecked="{Binding AutoCheckUpdates}" VerticalAlignment="Center" Visibility="Collapsed">Check for updates at startup</CheckBox>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

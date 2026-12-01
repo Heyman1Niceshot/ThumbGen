@@ -60,7 +60,8 @@
                                     <local:BackstageItem Text="Customize ThumbGen's parameters" Title="Options" IconSource="/Images/options32.png"/>
                                 </Button.Content>
                             </Button>
-                            <Button HorizontalContentAlignment="Left" Margin="10" Click="CheckUpdates_Click" Focusable="False">
+                            <!-- update server thumbgen.org no longer exists -->
+                            <Button HorizontalContentAlignment="Left" Margin="10" Click="CheckUpdates_Click" Focusable="False" Visibility="Collapsed">
                                 <Button.Content>
                                     <local:BackstageItem Text="Get the latest version available for ThumbGen" Title="Check for Updates" IconSource="/Images/updates32.png"/>
                                 </Button.Content>
