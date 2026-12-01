@@ -565,6 +565,8 @@
     <Compile Include="Helpers\FileInfoItem.cs" />
     <Compile Include="Helpers\Helpers.cs" />
     <Compile Include="Helpers\WebDefaults.cs" />
+    <Compile Include="Collectors\TvJsonCollectorBase.cs" />
+    <Compile Include="Collectors\TVmazeCollector.cs" />
     <Compile Include="Helpers\AsyncImageDownloader.cs" />
     <Compile Include="Helpers\HyperlinkController.cs" />
     <Compile Include="Helpers\PasswordBoxAssistant.cs" />

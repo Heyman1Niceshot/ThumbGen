@@ -57,6 +57,12 @@ namespace ThumbGen
         public const string FILMZDK = "Filmz.dk";
         public const string TORECNET = "Torec.net";
         public const string ALLOCINE = "Allocine.fr";
+        public const string TVMAZE = "TVmaze.com";
+        public const string THEMOVIEDBTV = "TheMovieDB.org TV";
+        public const string FANARTTV = "fanart.tv";
+        public const string OMDB = "OMDb";
+        public const string MDBLIST = "MDBList";
+        public const string ANILIST = "AniList";
 
         private const string DEFAULT_PROMPT = "type some keywords here";
 
