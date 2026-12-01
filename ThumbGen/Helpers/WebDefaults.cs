@@ -53,6 +53,15 @@ namespace ThumbGen
                 {
                     _http.UserAgent = UserAgent;
                 }
+                // some sites (e.g. blu-ray.com) answer "error42" to requests without browser-like headers
+                if (string.IsNullOrEmpty(_http.Accept))
+                {
+                    _http.Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+                }
+                if (string.IsNullOrEmpty(_http.Headers[HttpRequestHeader.AcceptLanguage]))
+                {
+                    _http.Headers[HttpRequestHeader.AcceptLanguage] = "en-US,en;q=0.9";
+                }
             }
         }
     }
