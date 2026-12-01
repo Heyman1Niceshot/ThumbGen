@@ -170,6 +170,22 @@ namespace ThumbGen
         [XmlElement(ElementName = "metascore")]
         public string Metascore { get; set; }
 
+        /// <summary>Rotten Tomatoes Tomatometer (critics), 0-100.</summary>
+        [XmlElement(ElementName = "rtcritics")]
+        public string RottenTomatoesCritics { get; set; }
+
+        /// <summary>Rotten Tomatoes Popcornmeter (audience), 0-100.</summary>
+        [XmlElement(ElementName = "rtaudience")]
+        public string RottenTomatoesAudience { get; set; }
+
+        /// <summary>Letterboxd average rating, 0-5.</summary>
+        [XmlElement(ElementName = "letterboxdrating")]
+        public string LetterboxdRating { get; set; }
+
+        /// <summary>Trakt rating, 0-100.</summary>
+        [XmlElement(ElementName = "traktrating")]
+        public string TraktRating { get; set; }
+
         [XmlElement(ElementName = "trailer")]
         public string Trailer { get; set; }
 

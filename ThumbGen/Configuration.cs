@@ -1032,6 +1032,25 @@ wd_tv.jpg - generic folder sheet ( no mode options currently)
             }
         }
 
+        private string m_RatingShown = "Original";
+        /// <summary>
+        /// Which rating the movie sheets show in %RATING% / %RATINGSTARS% / %RATINGPERCENT%:
+        /// "Original" (as before: info source / IMDb rating), "RottenTomatoes" (Tomatometer / 10),
+        /// "Both" (original stars, and %RATING% shows both values).
+        /// </summary>
+        public string RatingShown
+        {
+            get
+            {
+                return string.IsNullOrEmpty(m_RatingShown) ? "Original" : m_RatingShown;
+            }
+            set
+            {
+                m_RatingShown = value;
+                NotifyPropertyChanged("RatingShown");
+            }
+        }
+
         private bool m_UseBlacklist;
         public bool UseBlacklist
         {

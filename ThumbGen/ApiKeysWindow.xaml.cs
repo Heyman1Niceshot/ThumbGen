@@ -134,6 +134,18 @@ namespace ThumbGen
             _p.Children.Add(CopyableText(string.Join(Environment.NewLine,
                 service.Steps.Select((s, i) => string.Format("{0}. {1}", i + 1, s)).ToArray()), true));
 
+            // a value the steps ask the user to paste on the sign-up page (e.g. a redirect URI)
+            if (!string.IsNullOrEmpty(service.CopyHelper))
+            {
+                DockPanel _helper = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+                Button _copyHelper = SmallButton("Copy", delegate { SetClipboard(service.CopyHelper); });
+                DockPanel.SetDock(_copyHelper, Dock.Right);
+                _helper.Children.Add(_copyHelper);
+                _helper.Children.Add(new TextBlock { Text = "Value to paste: ", VerticalAlignment = VerticalAlignment.Center });
+                _helper.Children.Add(new TextBox { Text = service.CopyHelper, IsReadOnly = true, FontFamily = new FontFamily("Consolas"), VerticalAlignment = VerticalAlignment.Center });
+                _p.Children.Add(_helper);
+            }
+
             // key box + Paste / Copy / Test / Clear
             DockPanel _keyLine = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
             StackPanel _keyButtons = new StackPanel { Orientation = Orientation.Horizontal };

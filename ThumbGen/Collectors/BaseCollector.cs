@@ -65,6 +65,11 @@ namespace ThumbGen
         public const string ANILIST = "AniList";
         public const string ROTTENTOMATOES = "Rotten Tomatoes";
         public const string LETTERBOXD = "Letterboxd";
+        public const string TRAKT = "Trakt";
+        public const string SIMKL = "Simkl";
+        public const string WIKIPEDIA = "Wikipedia";
+        public const string KITSU = "Kitsu";
+        public const string CINEMETA = "IMDb (Cinemeta)";
 
         private const string DEFAULT_PROMPT = "type some keywords here";
 

@@ -17,9 +17,13 @@ namespace ThumbGen
         public string SignUpUrl { get; set; }       // where to get the key
         public string[] Steps { get; set; }         // numbered steps for non-technical users
         public string CollectorName { get; set; }   // collector that uses the key
+        public string CopyHelper { get; set; }      // extra value the steps ask the user to paste somewhere (shown with a Copy button)
 
         /// <summary>URL of a real lookup with the key; {0} = key.</summary>
         public string TestUrlFormat { get; set; }
+
+        /// <summary>Extra request headers for the test call; values may contain {0} = key.</summary>
+        public Dictionary<string, string> TestHeaders { get; set; }
 
         /// <summary>Decides from a successful response body whether the key works (null = any 200 is fine).</summary>
         public Func<string, bool> IsValidResponse { get; set; }
@@ -34,6 +38,8 @@ namespace ThumbGen
         public const string FanartTv = "fanarttv";
         public const string Omdb = "omdb";
         public const string MdbList = "mdblist";
+        public const string Trakt = "trakt";
+        public const string Simkl = "simkl";
 
         public static readonly List<ApiKeyService> Services = new List<ApiKeyService>
         {
@@ -85,6 +91,41 @@ namespace ThumbGen
                     "Come back here, click \"Paste\", then \"Test key\"."
                 },
                 TestUrlFormat = "https://api.mdblist.com/imdb/movie/tt0133093?apikey={0}"
+            },
+            new ApiKeyService
+            {
+                Id = Trakt,
+                Name = "Trakt",
+                CollectorName = BaseCollector.TRAKT,
+                WhatItAdds = "Movie and TV info plus the Trakt community rating.",
+                SignUpUrl = "https://trakt.tv/oauth/applications/new",
+                Steps = new[]
+                {
+                    "Click \"Open\" above (or \"Copy link\" and paste it into your browser) and log in to Trakt (free).",
+                    "Name: type ThumbGen. Redirect uri: paste urn:ietf:wg:oauth:2.0:oob (click \"Copy\" next to this line).",
+                    "Click \"Save App\", then copy the \"Client ID\" shown on the next page.",
+                    "Come back here, click \"Paste\", then \"Test key\"."
+                },
+                CopyHelper = "urn:ietf:wg:oauth:2.0:oob",
+                TestUrlFormat = "https://api.trakt.tv/movies/tt0133093?dummy={0}",
+                TestHeaders = new Dictionary<string, string> { { "trakt-api-version", "2" }, { "trakt-api-key", "{0}" }, { "Content-Type", "application/json" } }
+            },
+            new ApiKeyService
+            {
+                Id = Simkl,
+                Name = "Simkl",
+                CollectorName = BaseCollector.SIMKL,
+                WhatItAdds = "Movie, TV and anime info with posters and fanart.",
+                SignUpUrl = "https://simkl.com/settings/developer/new/",
+                Steps = new[]
+                {
+                    "Click \"Open\" above (or \"Copy link\" and paste it into your browser) and log in to Simkl (free).",
+                    "Name: type ThumbGen. Redirect URI: paste urn:ietf:wg:oauth:2.0:oob (click \"Copy\" next to this line).",
+                    "Save, then copy the \"Client ID\" of the new app.",
+                    "Come back here, click \"Paste\", then \"Test key\"."
+                },
+                CopyHelper = "urn:ietf:wg:oauth:2.0:oob",
+                TestUrlFormat = "https://api.simkl.com/search/movie?q=matrix&client_id={0}"
             },
         };
 
@@ -196,6 +237,13 @@ namespace ThumbGen
                 using (TimeoutWebClient _c = new TimeoutWebClient())
                 {
                     _c.Headers[HttpRequestHeader.Accept] = "application/json";
+                    if (service.TestHeaders != null)
+                    {
+                        foreach (KeyValuePair<string, string> _h in service.TestHeaders)
+                        {
+                            _c.Headers[_h.Key] = string.Format(_h.Value, key);
+                        }
+                    }
                     string _body = _c.DownloadString(string.Format(service.TestUrlFormat, Uri.EscapeDataString(key)));
                     if (service.IsValidResponse != null && !service.IsValidResponse(_body))
                     {

@@ -581,6 +581,9 @@
     <Compile Include="Helpers\PageMeta.cs" />
     <Compile Include="Collectors\RottenTomatoesCollector.cs" />
     <Compile Include="Collectors\LetterboxdCollector.cs" />
+    <Compile Include="Collectors\TraktSimklCollectors.cs" />
+    <Compile Include="Helpers\ImdbData.cs" />
+    <Compile Include="Helpers\Ratings.cs" />
     <Compile Include="ApiKeysWindow.xaml.cs">
       <DependentUpon>ApiKeysWindow.xaml</DependentUpon>
     </Compile>

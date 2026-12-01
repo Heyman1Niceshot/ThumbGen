@@ -504,6 +504,12 @@ namespace ThumbGen
 
         public string GetIMDbRating(string imdbId)
         {
+            // imdb.com now blocks apps (HTTP 202 bot challenge): use the keyless IMDb data service
+            return ImdbData.GetRating(imdbId);
+        }
+
+        private string GetIMDbRatingFromSite(string imdbId)
+        {
             string _result = null;
 
             if (!string.IsNullOrEmpty(imdbId))
@@ -520,6 +526,12 @@ namespace ThumbGen
 
         public MovieInfo GetMovieInfo(string imdbId, string countryCode)
         {
+            // imdb.com now blocks apps (HTTP 202 bot challenge): use the keyless IMDb data service
+            return ImdbData.GetMovieInfo(imdbId, countryCode);
+        }
+
+        private MovieInfo GetMovieInfoFromSite(string imdbId, string countryCode)
+        {
             MovieInfo _result = new MovieInfo();
 
             if (!string.IsNullOrEmpty(imdbId))
@@ -527,7 +539,7 @@ namespace ThumbGen
                 MovieInfo _originalInfo = new MovieInfo();
                 if (this.Language != "com")
                 {
-                    _originalInfo = new IMDBMovieInfo("com").GetMovieInfo(imdbId, countryCode);
+                    _originalInfo = new IMDBMovieInfo("com").GetMovieInfoFromSite(imdbId, countryCode);
                 }
 
                 string _moviePage = Helpers.GetPage(string.Format("{0}/title/{1}/", m_CountryFactory.TargetHost, imdbId), null, m_CountryFactory.GetEncoding, "", true, false, m_CountryFactory.Language);
@@ -638,6 +650,12 @@ namespace ThumbGen
         }
 
         public List<MovieInfo> GetMovies(string keywords, string year, int maxCount)
+        {
+            // imdb.com now blocks apps (HTTP 202 bot challenge): search through the keyless IMDb data service
+            return ImdbData.Search(keywords, year, maxCount);
+        }
+
+        private List<MovieInfo> GetMoviesFromSite(string keywords, string year, int maxCount)
         {
             Loggy.Logger.Debug("Prepare query: {0} [{1}]", keywords, maxCount);
 

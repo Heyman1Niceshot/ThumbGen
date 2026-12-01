@@ -374,9 +374,10 @@ namespace ThumbGen.MovieSheets
 
         private string ProcessRating(string input, XmlDocument doc, TemplateItem template)
         {
-            if (MovieInfo != null && !string.IsNullOrEmpty(MovieInfo.Rating))
+            string _shown = Ratings.ShownRating(MovieInfo);
+            if (MovieInfo != null && !string.IsNullOrEmpty(_shown))
             {
-                double num = double.Parse(MovieInfo.Rating, CultureInfo.InvariantCulture);
+                double num = double.Parse(_shown, CultureInfo.InvariantCulture);
                 double num10 = num * 10.0;
 
                 input = input.Replace("%RATINGPERCENT%", string.Format("{0:#.#}", num10).Replace("%RATING%", string.Format("{0:#.#}", num)));
@@ -593,6 +594,10 @@ namespace ThumbGen.MovieSheets
 
                 buf = _doc.SelectSingleNode("/Template/ImageDrawTemplate").OuterXml;
                 Hashtable hashtable = new Hashtable();
+
+                // extra ratings (Rotten Tomatoes, Letterboxd, Trakt) + 'Rating shown on movie sheets' setting
+                Ratings.Enrich(MovieInfo, Ratings.ExtraTokens.Any(x => buf.Contains(x)));
+                Ratings.AddTokens(hashtable, MovieInfo);
                 hashtable["%PATH%"] = HttpUtility.HtmlEncode(GetPATH(template));
                 hashtable["%BACKGROUND%"] = HttpUtility.HtmlEncode(BackdropTempPath);
                 hashtable["%FANART1%"] = HttpUtility.HtmlEncode(Fanart1TempPath);
@@ -704,10 +709,11 @@ namespace ThumbGen.MovieSheets
                 hashtable["%EPISODEWRITERS%"] = MovieInfo == null || MovieInfo.Writers == null || MovieInfo.Writers.Count == 0 ? string.Empty : GetFormattedEnumeration(_doc.SelectSingleNode("//Template/Settings/Writers"), MovieInfo.Writers);
                 hashtable["%EPISODEGUESTSTARS%"] = MovieInfo == null || MovieInfo.GuestStars == null || MovieInfo.GuestStars.Count == 0 ? string.Empty : GetFormattedEnumeration(_doc.SelectSingleNode("//Template/Settings/GuestStars"), MovieInfo.GuestStars);
 
-                hashtable["%RATING%"] = MovieInfo == null || string.IsNullOrEmpty(MovieInfo.Rating) ? string.Empty : string.Format("{0}/10", MovieInfo.Rating);
+                hashtable["%RATING%"] = Ratings.RatingText(MovieInfo);
                 try
                 {
-                    hashtable["%RATINGPERCENT%"] = MovieInfo == null || string.IsNullOrEmpty(MovieInfo.Rating) ? "0" : string.Format("{0:#.#}", MovieInfo.dRating * 10);
+                    string _shownRating = Ratings.ShownRating(MovieInfo);
+                    hashtable["%RATINGPERCENT%"] = string.IsNullOrEmpty(_shownRating) ? "0" : string.Format("{0:#.#}", double.Parse(_shownRating, CultureInfo.InvariantCulture) * 10);
                 }
                 catch{}
 

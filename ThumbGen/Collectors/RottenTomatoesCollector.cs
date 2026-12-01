@@ -75,6 +75,7 @@ namespace ThumbGen
                     // the schema description is a generic site text: use the real synopsis
                     Match _syn = Regex.Match(_movie, "data-qa=\"synopsis-value\">(?<s>.*?)</rt-text>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
                     _info.Overview = _syn.Success ? HttpUtility.HtmlDecode(Regex.Replace(_syn.Groups["s"].Value, "<[^>]+>", string.Empty)).Trim() : null;
+                    Ratings.ReadRottenTomatoesScores(_movie, _info);
                     string _rating = _ld["contentRating"] != null ? _ld["contentRating"].ToString() : null;
                     if (!string.IsNullOrEmpty(_rating))
                     {
