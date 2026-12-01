@@ -16,7 +16,7 @@ namespace ThumbGen
 
         public override string DeadReason
         {
-            get { return "sratim.co.il changed its pages; this scraper needs rewriting"; }
+            get { return "sratim.co.il no longer has a search this app can use (its old search now only shows a ratings list)"; }
         }
 
         public override string CollectorName

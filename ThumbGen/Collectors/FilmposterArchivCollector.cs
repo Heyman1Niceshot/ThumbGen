@@ -2,34 +2,20 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Net;
-using System.IO;
-using System.Xml;
-using System.Windows.Controls;
-using System.Windows.Threading;
-using System.Web;
-using System.Threading;
-using System.Windows;
 using System.Text.RegularExpressions;
+using System.Web;
 
 namespace ThumbGen
 {
+    /// <summary>
+    /// Filmposter-Archiv.de (German poster archive). Rewritten: the search result list already carries
+    /// title, year and the poster path (thumbnails/1999/x.jpg -> full size filmplakat/1999/x.jpg),
+    /// so no hidden browser window and no extra page downloads are needed any more.
+    /// </summary>
     [MovieCollector(BaseCollector.FILMPOSTERARCHIV)]
     internal class FilmposterArchivCollector : BaseCollector
     {
-        public override bool IsDead
-        {
-            get { return true; }
-        }
-
-        public override string DeadReason
-        {
-            get { return "filmposter-archiv.de changed its pages; this scraper needs rewriting"; }
-        }
-
-        public FilmposterArchivCollector()
-        {
-        }
+        private const int MaxResults = 20;
 
         public override Country Country
         {
@@ -38,7 +24,7 @@ namespace ThumbGen
 
         public override string Host
         {
-            get { return "http://www.filmposter-archiv.de"; }
+            get { return "https://www.filmposter-archiv.de"; }
         }
 
         public override string CollectorName
@@ -46,122 +32,41 @@ namespace ThumbGen
             get { return FILMPOSTERARCHIV; }
         }
 
-        protected override string SearchListRegex
-        {
-            get
-            {
-                return "<a\\sclass=\"thumbnail\"\\shref=\"(?<RelLink>filmplakat.php\\?id=(?<ID>[0-9]+))\"[^>]*>(?<Title>[^<]+)";
-            }
-        }
-
-        protected override string CoverRegex
-        {
-            get
-            {
-                return "<img\\ssrc=\"(?<Cover>filmplakat[^\"]+)";
-            }
-        }
-
-        private bool ProcessPage(string input, string id, bool skipImages, string link, string title, string imageId)
-        {
-            bool _result = false;
-
-            if (!string.IsNullOrEmpty(input))
-            {
-
-                string _imageUrl = string.Format("{0}/{1}", Host, GetItem(input, CoverRegex, "Cover", RegexOptions.Singleline | RegexOptions.IgnoreCase));
-                string _s = Helpers.GetPage(_imageUrl, null, Encoding.Default, "", true, false);
-                    
-                ResultMovieItem _movieItem = new ResultMovieItem(id, title, _imageUrl, this.CollectorName);
-                _movieItem.CollectorMovieUrl = link;
-                _movieItem.ImageId = imageId;
-                _movieItem.DataQuerying = new EventHandler(CacheImage);
-                _movieItem.DataReadyEvent = new ManualResetEvent(false);
-                ResultsList.Add(_movieItem);
-                _result = true;
-            }
-
-            return _result;
-        }
-
         public override bool GetResults(string keywords, string imdbID, bool skipImages)
         {
-            bool _result = false;
-
-            string _resultsPage = Helpers.GetPage(string.Format("{0}/suche.php?&filmtitel={1}&productSearch=productSearch&sent=1", Host, keywords), null, Encoding.GetEncoding("iso-8859-1"), "", false, false);
-            if (!string.IsNullOrEmpty(_resultsPage))
+            if (string.IsNullOrEmpty(keywords))
             {
-                Regex _reg = new Regex(SearchListRegex, RegexOptions.IgnoreCase | RegexOptions.Singleline);
-                if (_reg.IsMatch(_resultsPage))
+                return false;
+            }
+            Encoding _latin1 = Encoding.GetEncoding("iso-8859-1");
+            string _page = Helpers.GetPage(string.Format("{0}/suche.php?&filmtitel={1}&productSearch=productSearch&sent=1",
+                Host, HttpUtility.UrlEncode(keywords, _latin1)), _latin1);
+            if (string.IsNullOrEmpty(_page))
+            {
+                return false;
+            }
+            // <a class="thumbnail" href="filmplakat.php?id=366" title="Filmplakat: Matrix" ...>Matrix (1999)<span><img src="thumbnails/1999/matrix_gr.jpg"
+            MatchCollection _matches = Regex.Matches(_page,
+                "<a class=\"thumbnail\" href=\"filmplakat\\.php\\?id=(?<id>\\d+)\" title=\"Filmplakat: (?<t>[^\"]+)\"[^>]*>[^<]*?\\((?<y>\\d{4})\\)<span><img src=\"thumbnails/(?<p>[^\"]+)\"",
+                RegexOptions.IgnoreCase);
+
+            foreach (Match _m in _matches.Cast<Match>().Take(MaxResults))
+            {
+                string _year = _m.Groups["y"].Value;
+                if (!IsValidYear(_year))
                 {
-                    // we got the results page
-                    foreach (Match _match in _reg.Matches(_resultsPage))
-                    {
-                        string _relLink = string.Format("{0}/{1}", Host, _match.Groups["RelLink"].Value);
-                        string _title = HttpUtility.HtmlDecode(_match.Groups["Title"].Value);
-                        string _id = _title;
-                        string _pageId = _match.Groups["ID"].Value;
-
-                        if (FileManager.CancellationPending)
-                        {
-                            return ResultsList.Count != 0;
-                        }
-
-                        string _page = Helpers.GetPage(string.Format("{0}?id={1}", _relLink, _pageId), null, Encoding.GetEncoding("iso-8859-1"), "", false, false);
-                        if (!string.IsNullOrEmpty(_page))
-                        {
-                            bool _r = ProcessPage(_page, _id, skipImages, _relLink, _title, _pageId);
-                            if (_r)
-                            {
-                                _result = true;
-                            }
-                        }
-                    }
+                    continue;
                 }
-                //else
-                //{
-                //    // direct page
-                //    bool _r = ProcessPage(_resultsPage, null, skipImages);
-                //    if (_r)
-                //    {
-                //        _result = true;
-                //    }
-                //}
-
+                MovieInfo _info = new MovieInfo();
+                _info.Name = HttpUtility.HtmlDecode(_m.Groups["t"].Value).Trim();
+                _info.Year = _year;
+                string _poster = string.Format("{0}/filmplakat/{1}", Host, _m.Groups["p"].Value);
+                ResultMovieItem _item = new ResultMovieItem(_m.Groups["id"].Value, _info.Name, _poster, CollectorName);
+                _item.MovieInfo = _info;
+                _item.CollectorMovieUrl = string.Format("{0}/filmplakat.php?id={1}", Host, _m.Groups["id"].Value);
+                ResultsList.Add(_item);
             }
-
-            return _result;
-        }
-
-        void CacheImage(object sender, EventArgs e)
-        {
-            ResultMovieItem _movie = sender as ResultMovieItem;
-            if (_movie != null)
-            {
-                //// start caching results...
-                this.MainWindow.Dispatcher.BeginInvoke((Action)delegate
-                {
-                    WebBrowser _browser = (this.MainWindow as ThumbGenMainWindow).TheWebBrowser;
-                    _browser.Tag = _movie;
-                    _browser.LoadCompleted += new System.Windows.Navigation.LoadCompletedEventHandler(browser_LoadCompleted);
-                    _browser.Navigate(new Uri(string.Format("{0}/filmplakat.php?id={1}", Host, _movie.ImageId), UriKind.RelativeOrAbsolute));
-
-                }, DispatcherPriority.Send);
-            }
-        }
-
-        void browser_LoadCompleted(object sender, System.Windows.Navigation.NavigationEventArgs e)
-        {
-            WebBrowser _browser = sender as WebBrowser;
-            if (_browser != null)
-            {
-                ResultMovieItem _movie = _browser.Tag as ResultMovieItem;
-                // trigger dataready event
-                if (_movie != null && _movie.DataReadyEvent != null)
-                {
-                    _movie.DataReadyEvent.Set();
-                }
-            }
+            return ResultsList.Count != 0;
         }
     }
 }

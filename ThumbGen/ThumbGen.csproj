@@ -578,6 +578,7 @@
     <Compile Include="Collectors\OmdbCollector.cs" />
     <Compile Include="Collectors\MdbListCollector.cs" />
     <Compile Include="Helpers\ApiKeys.cs" />
+    <Compile Include="Helpers\PageMeta.cs" />
     <Compile Include="ApiKeysWindow.xaml.cs">
       <DependentUpon>ApiKeysWindow.xaml</DependentUpon>
     </Compile>
