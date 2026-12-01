@@ -9,6 +9,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.CINEMARXRO)]
     internal class CinemarxCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "cinemarx.ro removed its search (it redirects to the home page)"; }
+        }
+
 
         public override string CollectorName
         {

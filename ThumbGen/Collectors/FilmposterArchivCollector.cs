@@ -17,6 +17,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.FILMPOSTERARCHIV)]
     internal class FilmposterArchivCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "filmposter-archiv.de changed its pages; this scraper needs rewriting"; }
+        }
+
         public FilmposterArchivCollector()
         {
         }

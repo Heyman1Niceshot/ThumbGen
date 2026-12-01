@@ -11,6 +11,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.OUTNOW)]
     internal class OutnowCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "outnow.ch refuses requests from this app (HTTP 403)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.OUTNOW; }

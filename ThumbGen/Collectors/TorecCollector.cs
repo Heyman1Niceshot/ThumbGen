@@ -9,6 +9,16 @@ namespace ThumbGen.Collectors
     [MovieCollector(BaseCollector.TORECNET)]
     internal class TorecCollector: BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "torec.net search returns an empty page"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.TORECNET; }

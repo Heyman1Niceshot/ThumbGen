@@ -10,6 +10,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.CINEMAGIA)]
     internal class CinemagiaCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "cinemagia.ro is behind a Cloudflare challenge (HTTP 403)"; }
+        }
+
         public CinemagiaCollector()
         {
         }

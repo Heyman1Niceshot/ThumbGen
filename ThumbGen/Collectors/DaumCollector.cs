@@ -9,6 +9,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.DAUMNET)]
     internal class DaumCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "Daum Movie (movie.daum.net) was shut down; it redirects to entertainment news"; }
+        }
+
 
         public override string CollectorName
         {

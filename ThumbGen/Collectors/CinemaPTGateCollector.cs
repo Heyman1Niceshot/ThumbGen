@@ -47,7 +47,7 @@ namespace ThumbGen
         {
             get
             {
-                return "<title>(?<Title>[\\W\\w]+) \\((?<Year>\\d+)\\)</title>";
+                return "<title>(?<Title>[\\W\\w]+?) \\((?<Year>\\d+)\\)( - Cinema PTGate)?</title>";
             }
         }
 
@@ -55,7 +55,7 @@ namespace ThumbGen
         {
             get
             {
-                return "<title>(?<Title>[\\W\\w]+) \\((?<Year>\\d+)\\)</title>";
+                return "<title>(?<Title>[\\W\\w]+?) \\((?<Year>\\d+)\\)( - Cinema PTGate)?</title>";
             }
         }
 
@@ -195,7 +195,7 @@ namespace ThumbGen
                             {
                                 string _imageUrl = null;
                                 string _title = null;
-                                Regex _infoReg = new Regex("<title>(?<Title>[\\W\\w]+) \\((?<Year>\\d+)\\)</title>", RegexOptions.IgnoreCase);
+                                Regex _infoReg = new Regex("<title>(?<Title>[\\W\\w]+?) \\((?<Year>\\d+)\\)( - Cinema PTGate)?</title>", RegexOptions.IgnoreCase);
                                 if (_infoReg.IsMatch(_moviePage))
                                 {
                                     _title = _infoReg.Matches(_moviePage)[0].Groups["Title"].Value.Trim();

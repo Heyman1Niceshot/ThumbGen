@@ -9,6 +9,16 @@ namespace ThumbGen
 {
     internal abstract class FilmAffinityCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "filmaffinity.com refuses requests from this app (Cloudflare, HTTP 403)"; }
+        }
+
         public override string CollectorName
         {
             get { return null; }

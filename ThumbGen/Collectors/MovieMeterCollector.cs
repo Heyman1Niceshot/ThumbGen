@@ -11,6 +11,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.MOVIEMETER)]
     internal class MovieMeterCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "the MovieMeter XML-RPC web service is gone (HTTP 403)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.MOVIEMETER; }

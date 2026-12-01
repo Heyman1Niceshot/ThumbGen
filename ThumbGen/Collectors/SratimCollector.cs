@@ -9,6 +9,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.SRATIM)]
     internal class SratimCollector:BaseCollector 
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "sratim.co.il changed its pages; this scraper needs rewriting"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.SRATIM; }

@@ -12,6 +12,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.MOVIEPLAYERIT)]
     internal class MoviePlayerITCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "movieplayer.it moved its search and changed its pages; this scraper needs rewriting"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.MOVIEPLAYERIT; }

@@ -10,6 +10,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.FILMWEB)]
     internal class FilmWebCollector: BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "filmweb.pl changed its pages; this scraper needs rewriting"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.FILMWEB; }

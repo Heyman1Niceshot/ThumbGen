@@ -12,6 +12,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.OFDB)]
     internal class OFDbCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "ofdb.de removed the search page this uses (redirects to the home page)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.OFDB; }
