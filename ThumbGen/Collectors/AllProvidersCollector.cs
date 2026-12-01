@@ -88,7 +88,8 @@ namespace ThumbGen
                 }
                 try
                 {
-                    WaitHandle.WaitAll(_events, TimeSpan.FromMinutes(1));
+                    // was 1 minute; with 15 s request timeouts 30 s is plenty
+                    WaitHandle.WaitAll(_events, TimeSpan.FromSeconds(30));
                 }
                 catch { }
                 if (FileManager.Mode == ProcessingMode.Manual || FileManager.Mode == ProcessingMode.SemiAutomatic)

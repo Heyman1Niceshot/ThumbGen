@@ -111,7 +111,7 @@ namespace ThumbGen
                 HttpWebRequest wreq = (HttpWebRequest)WebRequest.Create(url);
                 wreq.AllowWriteStreamBuffering = true;
                 wreq.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
-                wreq.Timeout = 15000;
+                WebDefaults.Apply(wreq);
 
                 try
                 {

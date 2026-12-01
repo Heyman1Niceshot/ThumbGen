@@ -308,10 +308,12 @@ namespace ThumbGen
                             webClient.Accept = "image/gif, image/jpeg, image/pjpeg, image/pjpeg, application/x-shockwave-flash, application/x-ms-application, application/x-ms-xbap, application/vnd.ms-xpsdocument, application/xaml+xml, application/msword, */*";
                             webClient.Headers[HttpRequestHeader.AcceptEncoding] = "gzip, deflate";
                             webClient.KeepAlive = true;
+                            WebDefaults.Apply(webClient);
                             //webClient.CookieContainer.Add(new Cookie("Cookie", "__utma=5962157.986135282.1273392436.1273392436.1273407971.2; __utmb=5962157.8.9.1273408014609; __utmz=5962157.1273392436.1.1.utmcsr=(direct)|utmccn=(direct)|utmcmd=(none); __sess=qcfsvf9ekqieclt9q8nl3jg674; __utmc=5962157"));
 
-                            WebResponse _resp = webClient.GetResponse();
-                            //string firstRes = Encoding.UTF8.GetString(firstResponse);  
+                            // response is only fetched for its side effect; close it so the connection is released
+                            using (WebResponse _resp = webClient.GetResponse()) { }
+                            //string firstRes = Encoding.UTF8.GetString(firstResponse);
 
                             
                         }

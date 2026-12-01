@@ -450,36 +450,28 @@ namespace ThumbGen
 
                 WebRequest req = WebRequest.Create(url);
                 req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.CacheIfAvailable);
-                req.Timeout = 30000;
+                WebDefaults.Apply(req);
 
-                WebResponse response = req.GetResponse();
-                Stream stream = response.GetResponseStream();
-
-                //Download in chuncks
-                //byte[] buffer = new byte[8192];
-
-                //Get Total Size
-                int dataLength = (int)response.ContentLength;
-
-                //Download to memory
-                //Note: adjust the streams here to download directly to the hard drive
+                // always dispose the response: a leaked response keeps the connection busy and
+                // later requests to the same host wait for it until they time out
+                using (WebResponse response = req.GetResponse())
+                using (Stream stream = response.GetResponseStream())
                 using (MemoryStream memStream = new MemoryStream())
                 {
-                    stream.CopyToAsync(memStream);
-                    memStream.Position = 0;
-
-                    //Convert the downloaded stream to a byte array
+                    stream.CopyTo(memStream);
                     downloadedData = memStream.ToArray();
-
-                    //Clean up
-                    stream.Dispose();
-                    stream.Close();
-                    stream = null;
                 }
-                response.Close();
-                response = null;
 
                 return downloadedData;
+            }
+            catch (WebException wex)
+            {
+                if (wex.Response != null)
+                {
+                    wex.Response.Close();
+                }
+                Loggy.Logger.DebugException("There was an error accessing the URL:" + url, wex);
+                return null;
             }
             catch (Exception ex)
             {
@@ -902,12 +894,12 @@ namespace ThumbGen
             string str = string.Empty;
             try
             {
-                WebClient client = new WebClient();
-                client.Headers.Add("user-agent", "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)");
-                //client.Proxy = proxy;
-                byte[] bytes = client.DownloadData(url);
-                str = encoding.GetString(bytes);
-                bytes = null;
+                using (WebClient client = new TimeoutWebClient())
+                {
+                    byte[] bytes = client.DownloadData(url);
+                    str = encoding.GetString(bytes);
+                    bytes = null;
+                }
             }
             catch (Exception exception)
             {
@@ -1506,13 +1498,13 @@ namespace ThumbGen
         {
             string str = "";
             SetAllowUnsafeHeaderParsing();
-            WebClient client = new WebClient();
+            WebClient client = new TimeoutWebClient();
             string str2 = "";
             try
             {
                 //client.Proxy = oProxy;
                 client.Encoding = oEncoding;
-                client.Headers.Add(HttpRequestHeader.UserAgent, "Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US) AppleWebKit/532.5 (KHTML, like Gecko) Chrome/4.0.249.78 Safari/532.5");
+                client.Headers.Add(HttpRequestHeader.UserAgent, WebDefaults.UserAgent);
                 client.Headers.Add(HttpRequestHeader.Accept, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
                 if (!string.IsNullOrEmpty(acceptedLanguages))
                 {
@@ -1576,6 +1568,11 @@ namespace ThumbGen
                     reader.Dispose();
                     responseStream.Close();
                     responseStream.Dispose();
+                    exception.Response.Close();
+                }
+                else
+                {
+                    Loggy.Logger.DebugException("getpage", exception);
                 }
             }
             catch (Exception exception2)
@@ -1597,34 +1594,38 @@ namespace ThumbGen
                 // Set values for the request back
                 _req.Method = "POST";
                 _req.ContentType = "application/x-www-form-urlencoded";
-                _req.UserAgent = "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/4.0; .NET CLR 2.0.50727; .NET CLR 3.0.4506.2152; .NET CLR 3.5.30729; .NET4.0C; .NET4.0E)";
+                _req.UserAgent = WebDefaults.UserAgent;
+                WebDefaults.Apply(_req);
 
-                _req.ContentLength = postData.Length;
+                // write raw bytes (a StreamWriter would add a BOM and break ContentLength)
+                byte[] _postBytes = encoding.GetBytes(postData);
+                _req.ContentLength = _postBytes.Length;
                 // Write the request
                 try
                 {
-                    StreamWriter _stOut = new StreamWriter(_req.GetRequestStream(), encoding);
-                    _stOut.Write(postData);
-                    _stOut.Close();
+                    using (Stream _stOut = _req.GetRequestStream())
+                    {
+                        _stOut.Write(_postBytes, 0, _postBytes.Length);
+                    }
                 }
                 catch
                 {
                     return _result;
                 }
                 // Do the request to get the response
-                WebResponse _response = _req.GetResponse();
-                Stream receiveStream = _response.GetResponseStream();
-
-                // Pipes the stream to a higher level stream reader with the required encoding format. 
-                StreamReader readStream = new StreamReader(receiveStream, encoding);
-
-                _result = readStream.ReadToEnd();
-                _response.Close();
-                readStream.Close();
+                using (WebResponse _response = _req.GetResponse())
+                using (StreamReader readStream = new StreamReader(_response.GetResponseStream(), encoding))
+                {
+                    _result = readStream.ReadToEnd();
+                }
             }
             }
             catch (WebException we)
             {
+                if (we.Response != null)
+                {
+                    we.Response.Close();
+                }
                 Loggy.Logger.Error(we.Message);
                 MessageBox.Show(we.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
@@ -2074,67 +2075,6 @@ namespace ThumbGen
             }
         }
 
-        private const int DEFAULT_BUFFER_SIZE = short.MaxValue; // +32767
-        public static void CopyToAsync(this Stream input, Stream output)
-        {
-            input.CopyToAsync(output, DEFAULT_BUFFER_SIZE);
-        }
-
-        public static void CopyToAsync(this Stream input, Stream output, int bufferSize)
-        {
-            if (!input.CanRead) throw new InvalidOperationException("input must be open for reading");
-            if (!output.CanWrite) throw new InvalidOperationException("output must be open for writing");
-
-            byte[][] buf = { new byte[bufferSize], new byte[bufferSize] };
-            int[] bufl = { 0, 0 };
-            int bufno = 0;
-            IAsyncResult read = input.BeginRead(buf[bufno], 0, buf[bufno].Length, null, null);
-            IAsyncResult write = null;
-
-            while (true)
-            {
-
-                // wait for the read operation to complete
-                read.AsyncWaitHandle.WaitOne();
-                bufl[bufno] = input.EndRead(read);
-
-                // if zero bytes read, the copy is complete
-                if (bufl[bufno] == 0)
-                {
-                    break;
-                }
-
-                // wait for the in-flight write operation, if one exists, to complete
-                // the only time one won't exist is after the very first read operation completes
-                if (write != null)
-                {
-                    write.AsyncWaitHandle.WaitOne();
-                    output.EndWrite(write);
-                }
-
-                // start the new write operation
-                write = output.BeginWrite(buf[bufno], 0, bufl[bufno], null, null);
-
-                // toggle the current, in-use buffer
-                // and start the read operation on the new buffer.
-                //
-                // Changed to use XOR to toggle between 0 and 1.
-                // A little speedier than using a ternary expression.
-                bufno ^= 1; // bufno = ( bufno == 0 ? 1 : 0 ) ;
-                read = input.BeginRead(buf[bufno], 0, buf[bufno].Length, null, null);
-
-            }
-
-            // wait for the final in-flight write operation, if one exists, to complete
-            // the only time one won't exist is if the input stream is empty.
-            if (write != null)
-            {
-                write.AsyncWaitHandle.WaitOne();
-                output.EndWrite(write);
-            }
-
-            output.Flush();
-        }
     }
 
     public static class ListExtensions

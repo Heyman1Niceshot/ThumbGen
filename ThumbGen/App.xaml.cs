@@ -27,7 +27,8 @@ namespace ThumbGen
 
         public App()
         {
-
+            // TLS 1.2/1.3, more connections per host, no Expect: 100-continue
+            WebDefaults.Initialize();
         }
 
         protected override void OnStartup(StartupEventArgs e)

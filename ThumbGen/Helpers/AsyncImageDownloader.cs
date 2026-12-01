@@ -67,10 +67,10 @@ namespace ThumbGen
                     _params.Movie.DataQuerying(_params.Movie, new EventArgs());
                 }
 
-                // if Movie has DataReady event not null, wait for it (max 10 seconds)
+                // if Movie has DataReady event not null, wait for it (max 6 seconds; was 10)
                 if (_params.Movie.DataReadyEvent != null)
                 {
-                    _doIt = _params.Movie.DataReadyEvent.WaitOne(10000);
+                    _doIt = _params.Movie.DataReadyEvent.WaitOne(6000);
                     _params.Movie.DataReadyEvent = null;
                 }
             }
