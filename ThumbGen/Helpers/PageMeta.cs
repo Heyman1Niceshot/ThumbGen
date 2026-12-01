@@ -51,7 +51,9 @@ namespace ThumbGen
                 JToken _root;
                 try
                 {
-                    _root = JToken.Parse(_m.Groups["j"].Value);
+                    // some sites (e.g. Letterboxd) wrap the JSON in /* <![CDATA[ */ ... /* ]]> */
+                    string _json = Regex.Replace(_m.Groups["j"].Value, "/\\*\\s*<!\\[CDATA\\[\\s*\\*/|/\\*\\s*\\]\\]>\\s*\\*/", string.Empty);
+                    _root = JToken.Parse(_json);
                 }
                 catch
                 {

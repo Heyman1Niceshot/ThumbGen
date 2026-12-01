@@ -63,6 +63,8 @@ namespace ThumbGen
         public const string OMDB = "OMDb";
         public const string MDBLIST = "MDBList";
         public const string ANILIST = "AniList";
+        public const string ROTTENTOMATOES = "Rotten Tomatoes";
+        public const string LETTERBOXD = "Letterboxd";
 
         private const string DEFAULT_PROMPT = "type some keywords here";
 
