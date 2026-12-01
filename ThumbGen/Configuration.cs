@@ -4469,7 +4469,11 @@ wd_tv.jpg - generic folder sheet ( no mode options currently)
                         PatchAutoexportNames();
 
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        // used to be swallowed silently: the profile then fell back to defaults
+                        Loggy.Logger.ErrorException("Cannot load profile " + sourceFile, ex);
+                    }
                 }
             }
 

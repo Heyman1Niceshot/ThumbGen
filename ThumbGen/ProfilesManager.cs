@@ -104,7 +104,10 @@ namespace ThumbGen
                         }
                     }
                 }
-                if (_selectedProfile == null && selectedProfileName == DefaultProfileName)
+                // fall back to the default profile also when the last used one is unknown here
+                // (e.g. a ThumbGen.tgp copied from another install whose LastProfileUsed points there);
+                // before, nothing was loaded and every option silently reset to its default
+                if (_selectedProfile == null)
                 {
                     _selectedProfile = Profiles[0] as ProfileItem;
                 }

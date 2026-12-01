@@ -294,7 +294,7 @@
                                                 <Image Source="/images/movie.png" HorizontalAlignment="Left" Margin="0 0 0 0" ToolTip="Choose preferred info collector"/>
                                             </StackPanel>
                                             <ListBox Grid.Column="2" Margin="5 0 0 0" Name="collectorsBox" ToolTip="Choose at least one provider from the list"
-                                                     VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="180" MaxWidth="510"
+                                                     VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="180" MaxWidth="540"
                                                      IsSynchronizedWithCurrentItem="True" Focusable="False"
                                                      SelectionMode="Multiple" ItemsSource="{Binding}" FocusVisualStyle="{x:Null}"
                                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" 
@@ -362,7 +362,7 @@
                                                 </TextBlock>
                                             </CheckBox>
                                             <TextBlock HorizontalAlignment="Center" FontSize="9">
-                                                <Hyperlink NavigateUri="http://thumbgen.org/index.php?option=com_contact&amp;view=contact&amp;id=1&amp;Itemid=56" local:HyperlinkController.NavigatesToUrl="True">Report broken collector</Hyperlink>
+                                                <Hyperlink NavigateUri="https://github.com/Heyman1Niceshot/ThumbGen/issues" local:HyperlinkController.NavigatesToUrl="True">Report broken collector</Hyperlink>
                                             </TextBlock>
                                         </StackPanel>
                                     </StackPanel>
