@@ -567,6 +567,8 @@
     <Compile Include="Helpers\WebDefaults.cs" />
     <Compile Include="Collectors\TvJsonCollectorBase.cs" />
     <Compile Include="Collectors\TVmazeCollector.cs" />
+    <Compile Include="Collectors\TheMovieDbTVCollector.cs" />
+    <Compile Include="Collectors\AniListCollector.cs" />
     <Compile Include="Helpers\AsyncImageDownloader.cs" />
     <Compile Include="Helpers\HyperlinkController.cs" />
     <Compile Include="Helpers\PasswordBoxAssistant.cs" />
