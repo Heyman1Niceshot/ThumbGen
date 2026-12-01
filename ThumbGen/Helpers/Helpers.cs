@@ -729,7 +729,8 @@ namespace ThumbGen
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(ex.Message, "Exception", MessageBoxButton.OK, MessageBoxImage.Error);
+                    // log only: no modal popup for a failed image download/save
+                    Loggy.Logger.ErrorException("download/save image failed", ex);
                 }
             }
             return _result;
@@ -1626,8 +1627,8 @@ namespace ThumbGen
                 {
                     we.Response.Close();
                 }
-                Loggy.Logger.Error(we.Message);
-                MessageBox.Show(we.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                // log only: a popup per failed request blocks batch runs (e.g. "(405) Method Not Allowed")
+                Loggy.Logger.Error("GetPagePost " + url + ": " + we.Message);
 
             }
             return _result;
