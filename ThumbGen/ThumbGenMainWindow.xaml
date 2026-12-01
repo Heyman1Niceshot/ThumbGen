@@ -164,6 +164,11 @@
                     </fluent:Button>
                 </fluent:RibbonGroupBox>
                 <fluent:RibbonGroupBox Header="Customize">
+                    <fluent:Button LargeIcon="/Images/designer32.png" Text="Sheet text" Click="btnSheetText_Click" Margin="10 0 0 0">
+                        <fluent:Button.ToolTip>
+                            <fluent:ScreenTip Title="Sheet text adjustments" Text="Fix overlapping or too long text on movie sheets: font size, position and box size per text field, with a live preview."/>
+                        </fluent:Button.ToolTip>
+                    </fluent:Button>
                     <fluent:Button Name="btnDesigner" LargeIcon="/Images/designer32.png" Text="ThumbGen Designer" Click="btnDesigner_Click" Margin="10 0 0 0">
                         <fluent:Button.ToolTip>
                             <fluent:ScreenTip Title="Launch ThumbgGen Designer" Text="Opens the ThumbGen Designer application that allows customizing existing or creating new templates.&#x0a;NOTE: If the Designer is not found in ThumbGen's directory you will be redirected to the download location."/>

@@ -583,6 +583,8 @@
     <Compile Include="Collectors\LetterboxdCollector.cs" />
     <Compile Include="Collectors\TraktSimklCollectors.cs" />
     <Compile Include="Collectors\OpenDataCollectors.cs" />
+    <Compile Include="MovieSheets\SheetTextFitter.cs" />
+    <Compile Include="MovieSheets\SheetAdjustmentsWindow.cs" />
     <Compile Include="Helpers\ImdbData.cs" />
     <Compile Include="Helpers\Ratings.cs" />
     <Compile Include="ApiKeysWindow.xaml.cs">

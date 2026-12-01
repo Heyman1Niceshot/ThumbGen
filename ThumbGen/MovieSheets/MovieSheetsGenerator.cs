@@ -1193,6 +1193,9 @@ namespace ThumbGen.MovieSheets
                         {
                             templateXml = ProcessXSLScript(templateXml);
 
+                            // user's per-template text adjustments + shrink text that would overflow its box
+                            templateXml = SheetTextFitter.Apply(templateXml, SelectedTemplate == null ? null : SelectedTemplate.TemplateName, FileManager.Configuration.Options.ShrinkSheetTextToFit);
+
                             RenderedXML = templateXml;
                             ImageFormat _imgFormat = ImageFormat.Jpeg;
                             switch (_oType)

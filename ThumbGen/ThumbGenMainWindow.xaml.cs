@@ -521,6 +521,18 @@ namespace ThumbGen
             SplashWindow.ShowAbout(this);
         }
 
+        private void btnSheetText_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                new SheetAdjustmentsWindow { Owner = this }.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.ErrorException("Cannot show sheet text adjustments", ex);
+            }
+        }
+
         private void btnApiKeys_Click(object sender, RoutedEventArgs e)
         {
             TheRibbon.IsBackstageOpen = false;

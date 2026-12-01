@@ -1032,6 +1032,21 @@ wd_tv.jpg - generic folder sheet ( no mode options currently)
             }
         }
 
+        private bool m_ShrinkSheetTextToFit = true;
+        /// <summary>Shrink movie sheet text that would overflow its box (only those fields change).</summary>
+        public bool ShrinkSheetTextToFit
+        {
+            get
+            {
+                return m_ShrinkSheetTextToFit;
+            }
+            set
+            {
+                m_ShrinkSheetTextToFit = value;
+                NotifyPropertyChanged("ShrinkSheetTextToFit");
+            }
+        }
+
         private string m_RatingShown = "Original";
         /// <summary>
         /// Which rating the movie sheets show in %RATING% / %RATINGSTARS% / %RATINGPERCENT%:
