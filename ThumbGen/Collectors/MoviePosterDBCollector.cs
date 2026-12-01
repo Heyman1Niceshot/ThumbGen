@@ -10,6 +10,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.MOVIEPOSTERDB)]
     internal class MoviePosterDBCollector: BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "movieposterdb.com refuses requests (HTTP 403)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.MOVIEPOSTERDB; }

@@ -10,6 +10,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.ALPACINE)]
     internal class AlpacineCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "alpacine.com now redirects to an unrelated site"; }
+        }
+
         public AlpacineCollector()
         {
         }

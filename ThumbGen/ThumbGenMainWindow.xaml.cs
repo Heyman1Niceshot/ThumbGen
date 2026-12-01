@@ -189,7 +189,10 @@ namespace ThumbGen
                 Collectors = new ObservableCollection<CollectorNode>();
                 foreach (BaseCollector _bc in BaseCollector.MovieCollectors.Values)
                 {
-                    Collectors.Add(new CollectorNode(null, false, _bc));
+                    CollectorNode _node = new CollectorNode(null, false, _bc);
+                    // dead sites are shown grayed out and can't be selected
+                    _node.IsEnabled = !_bc.IsDead;
+                    Collectors.Add(_node);
                 }
 
                 collectorsBox.DataContext = Collectors;
@@ -263,7 +266,8 @@ namespace ThumbGen
                         {
                             if (string.Compare(_collector.Name, _s, true) == 0)
                             {
-                                _collector.IsSelected = true;
+                                // a dead collector stays unselected even if the profile lists it
+                                _collector.IsSelected = _collector.IsEnabled;
                                 break;
                             }
                         }

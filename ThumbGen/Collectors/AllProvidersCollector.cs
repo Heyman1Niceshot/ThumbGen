@@ -20,7 +20,8 @@ namespace ThumbGen
 
             m_TemplatesManager.RefreshTemplates();
 
-            m_Collectors.AddRange(collectors);
+            // never query dead collectors, even if an old profile still selects them
+            m_Collectors.AddRange(collectors.Where(c => c != null && !c.IsDead));
         }
 
         public override Country Country

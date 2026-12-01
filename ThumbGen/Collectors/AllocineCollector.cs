@@ -13,6 +13,16 @@ namespace ThumbGen.Collectors
     [MovieCollector(BaseCollector.ALLOCINE)]
     internal class AllocineCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "the AlloCine API host api.allocine.fr no longer exists"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.ALLOCINE; }

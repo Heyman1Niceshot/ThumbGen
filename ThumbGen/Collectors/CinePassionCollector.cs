@@ -12,6 +12,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.CINEPASSION)]
     internal class CinePassionCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "the passion-xbmc.org scraper API is gone (HTTP 410)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.CINEPASSION; }

@@ -96,6 +96,40 @@ namespace ThumbGen
             }
         }
 
+        /// <summary>
+        /// True when the site behind this collector no longer works (gone, blocked, paid API...).
+        /// Dead collectors are shown grayed out and are never queried.
+        /// </summary>
+        public virtual bool IsDead
+        {
+            get
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Why the collector is dead (shown as tooltip).</summary>
+        public virtual string DeadReason
+        {
+            get
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Tooltip for the collectors list: the dead reason if any, else the normal tooltip.</summary>
+        public string DisplayTooltip
+        {
+            get
+            {
+                if (IsDead)
+                {
+                    return string.Format("Unavailable: {0}", string.IsNullOrEmpty(DeadReason) ? "site no longer works" : DeadReason);
+                }
+                return Tooltip;
+            }
+        }
+
         protected virtual string IDRegex { get; set; }
 
         protected virtual string GenresRegex { get; set; }
@@ -388,7 +422,9 @@ namespace ThumbGen
         {
             try
             {
-                return MovieCollectors[name];
+                BaseCollector _bc = MovieCollectors[name];
+                // dead collectors behave as if they did not exist (e.g. stale preferred collector in a profile)
+                return _bc != null && _bc.IsDead ? null : _bc;
             }
             catch
             {

@@ -307,7 +307,7 @@
                                                 </ListBox.ItemsPanel>
                                                 <ListBox.ItemTemplate>
                                                     <HierarchicalDataTemplate>
-                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MinWidth="250" ToolTip="{Binding Collector.Tooltip}"
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MinWidth="250" ToolTip="{Binding Collector.DisplayTooltip}" ToolTipService.ShowOnDisabled="True"
                                                                     IsEnabled="{Binding Path=IsEnabled}">
                                                             <StackPanel.Visibility>
                                                                 <MultiBinding Converter="{StaticResource AllCollectorsConverter}" Mode="OneWay">
