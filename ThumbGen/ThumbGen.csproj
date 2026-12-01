@@ -360,6 +360,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="ApiKeysWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="UserControls\ProfileSelector.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -569,6 +573,14 @@
     <Compile Include="Collectors\TVmazeCollector.cs" />
     <Compile Include="Collectors\TheMovieDbTVCollector.cs" />
     <Compile Include="Collectors\AniListCollector.cs" />
+    <Compile Include="Collectors\KeyedCollectorBase.cs" />
+    <Compile Include="Collectors\FanartTvCollector.cs" />
+    <Compile Include="Collectors\OmdbCollector.cs" />
+    <Compile Include="Collectors\MdbListCollector.cs" />
+    <Compile Include="Helpers\ApiKeys.cs" />
+    <Compile Include="ApiKeysWindow.xaml.cs">
+      <DependentUpon>ApiKeysWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Helpers\AsyncImageDownloader.cs" />
     <Compile Include="Helpers\HyperlinkController.cs" />
     <Compile Include="Helpers\PasswordBoxAssistant.cs" />

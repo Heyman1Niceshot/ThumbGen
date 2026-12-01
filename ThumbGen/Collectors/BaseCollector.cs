@@ -123,6 +123,24 @@ namespace ThumbGen
             }
         }
 
+        /// <summary>Id of the ApiKeys service this collector needs (null = no key needed).</summary>
+        public virtual string ApiKeyServiceId
+        {
+            get
+            {
+                return null;
+            }
+        }
+
+        /// <summary>True when the collector only needs the user's key to work (shows a "Set up" link).</summary>
+        public bool NeedsKeySetup
+        {
+            get
+            {
+                return !string.IsNullOrEmpty(ApiKeyServiceId) && IsDead;
+            }
+        }
+
         /// <summary>Tooltip for the collectors list: the dead reason if any, else the normal tooltip.</summary>
         public string DisplayTooltip
         {

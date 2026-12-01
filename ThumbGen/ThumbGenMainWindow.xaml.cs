@@ -521,6 +521,68 @@ namespace ThumbGen
             SplashWindow.ShowAbout(this);
         }
 
+        private void btnApiKeys_Click(object sender, RoutedEventArgs e)
+        {
+            TheRibbon.IsBackstageOpen = false;
+            ShowApiKeys(null);
+        }
+
+        private void SetupApiKey_Click(object sender, RoutedEventArgs e)
+        {
+            FrameworkElement _fe = sender as FrameworkElement;
+            ShowApiKeys(_fe != null ? _fe.Tag as string : null);
+        }
+
+        private void ShowApiKeys(string serviceId)
+        {
+            try
+            {
+                if (ApiKeysWindow.ShowFor(this, serviceId) == true)
+                {
+                    RefreshCollectorAvailability();
+                }
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.ErrorException("Cannot show API keys window", ex);
+            }
+        }
+
+        /// <summary>Re-evaluates which collectors are usable (e.g. after an API key was entered).</summary>
+        private void RefreshCollectorAvailability()
+        {
+            if (Collectors == null)
+            {
+                return;
+            }
+            foreach (CollectorNode _node in Collectors)
+            {
+                if (_node.Collector != null)
+                {
+                    bool _usable = !_node.Collector.IsDead;
+                    _node.IsEnabled = _usable;
+                    if (!_usable)
+                    {
+                        _node.IsSelected = false;
+                    }
+                }
+            }
+            // the template binds Collector.NeedsKeySetup / DisplayTooltip, which do not notify: rebuild the items
+            collectorsBox.Items.Refresh();
+        }
+
+        private void CopyReportLink_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText("https://github.com/Heyman1Niceshot/ThumbGen/issues");
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.DebugException("clipboard", ex);
+            }
+        }
+
         private void btnOptions_Click(object sender, RoutedEventArgs e)
         {
             try

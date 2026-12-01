@@ -154,3 +154,6 @@ $RECYCLE.BIN/
 
 # Mac desktop service store files
 .DS_Store
+
+# personal API keys entered in ThumbGen (never commit)
+ApiKeys.xml
