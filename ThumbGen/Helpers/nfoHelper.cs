@@ -360,7 +360,7 @@ namespace ThumbGen
         {
             string _result = null;
 
-            Match match = Regex.Match(input, @"tt\d{7}", RegexOptions.IgnoreCase);
+            Match match = Regex.Match(input, @"tt\d{7,10}", RegexOptions.IgnoreCase);
 
             // If success return the id, on failure return empty. 
             if (match.Success)
@@ -369,10 +369,10 @@ namespace ThumbGen
             }
             else
             {
-                match = Regex.Match(input, @"title\?\d{7}", RegexOptions.IgnoreCase);
+                match = Regex.Match(input, @"title\?\d{7,10}", RegexOptions.IgnoreCase);
                 if (match.Success)
                 {
-                    _result = "tt" + match.Value.Substring(6, 7);
+                    _result = "tt" + match.Value.Substring(6);
                 }
                 else
                 {

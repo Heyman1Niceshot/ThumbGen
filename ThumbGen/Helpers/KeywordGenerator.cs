@@ -28,7 +28,7 @@ namespace ThumbGen
             m_Replacements = new Dictionary<string, string>();
             m_Replacements.Add(@"(?<!\b\p{L})\.", " ");  // Replace dots that are not part of acronyms with spaces             
             m_Replacements.Add(@"_", " ");  // Replace underscores with spaces             
-            m_Replacements.Add(@"tt\d{7}", ""); // Removes imdb numbers 
+            m_Replacements.Add(@"tt\d{7,10}", ""); // Removes imdb numbers (IMDb ids have 7 or 8 digits) 
         }
 
         public static string GetKeywords(string input, out string year)
