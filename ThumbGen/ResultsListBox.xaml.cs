@@ -2604,6 +2604,31 @@ namespace ThumbGen
             }
         }
 
+        // a backdrop tile got its image: fill in the size when the source did not report one ("? x ?")
+        private void BackdropImage_TargetUpdated(object sender, System.Windows.Data.DataTransferEventArgs e)
+        {
+            System.Windows.Controls.Image _img = sender as System.Windows.Controls.Image;
+            BackdropBase _item = _img != null ? _img.DataContext as BackdropBase : null;
+            if (_item == null || _item.Width != "?")
+            {
+                return;
+            }
+            BitmapSource _src = _img.Source as BitmapSource;
+            if (_src == null)
+            {
+                return;
+            }
+            string _url = _item.ThumbUrl;
+            if (_src.IsDownloading)
+            {
+                _src.DownloadCompleted += delegate { _item.SetSizeFromLoadedImage(_url, _src.PixelWidth, _src.PixelHeight); };
+            }
+            else
+            {
+                _item.SetSizeFromLoadedImage(_url, _src.PixelWidth, _src.PixelHeight);
+            }
+        }
+
         private void Image_PreviewMouseMove(object sender, MouseEventArgs e)
         {
             if (VerifyDrag(e))

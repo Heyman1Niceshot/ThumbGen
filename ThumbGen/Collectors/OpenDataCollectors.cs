@@ -331,11 +331,11 @@ namespace ThumbGen
                 ResultsList.Add(_item);
                 if (!skipImages)
                 {
-                    // thumbnail: "medium" (1280x720 JPEG); full size: "large", which metahub only serves as
-                    // WebP - ThumbGen converts it to JPEG when it is loaded (see ImageConvert)
-                    BackdropItem _bi = new BackdropItem(_id, _id, CollectorName,
-                        string.Format("https://images.metahub.space/background/medium/{0}/img", _id),
-                        string.Format("https://images.metahub.space/background/large/{0}/img", _id));
+                    // full size "large" background (metahub serves it as WebP: the tile shows it through
+                    // Windows' WebP codec and ThumbGen converts it to JPEG when it is used, see ImageConvert).
+                    // The tile shows the original itself, so its real size can be filled in once loaded.
+                    string _bg = string.Format("https://images.metahub.space/background/large/{0}/img", _id);
+                    BackdropItem _bi = new BackdropItem(_id, _id, CollectorName, _bg, _bg);
                     BackdropsList.Add(_bi);
                 }
             }
