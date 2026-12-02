@@ -71,3 +71,10 @@ Key Features
 * Filmz.dk
 * Allocine.fr
 
+
+
+## Building the installer
+
+Run `build-installer.cmd` from the repository root. It builds the Release configuration with MSBuild, then compiles `installer\ThumbGen.iss` with Inno Setup 6 (`winget install JRSoftware.InnoSetup`) into `release\ThumbGen-<version>-Setup.exe`.
+
+The installer installs to `C:\Program Files (x86)\ThumbGen` (upgrading an existing install in place), checks for .NET Framework 4.8, closes a running ThumbGen first, and never overwrites or uninstalls user files (`ThumbGen.tgp`, profiles, templates, layouts, scripts, `ApiKeys.xml`, `SheetAdjustments`).

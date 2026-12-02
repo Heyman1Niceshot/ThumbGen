@@ -157,3 +157,6 @@ $RECYCLE.BIN/
 
 # personal API keys entered in ThumbGen (never commit)
 ApiKeys.xml
+
+# build output (build-installer.cmd)
+Output/
