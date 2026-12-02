@@ -400,7 +400,7 @@ Click="SaveOriginalImageButton_Click" ToolTip="Save original cover to disk">
                                             <DataTemplate>
                                                 <StackPanel Orientation="Vertical">
                                                     <Image Source="{Binding ThumbUrl,Converter={StaticResource ImageFixConverter},NotifyOnTargetUpdated=True}"
-                 TargetUpdated="BackdropImage_TargetUpdated"
+                 TargetUpdated="BackdropImage_TargetUpdated" Loaded="BackdropImage_TargetUpdated"
                  Height="150" Width="266" HorizontalAlignment="Center" Margin="3"
                  Stretch="Fill" Cursor="ScrollAll"
                  ToolTip="Drag me over the moviesheet to use me"

@@ -588,6 +588,7 @@
     <Compile Include="Helpers\ImdbData.cs" />
     <Compile Include="Helpers\Ratings.cs" />
     <Compile Include="Helpers\ImageConvert.cs" />
+    <Compile Include="Helpers\ImageHeader.cs" />
     <Compile Include="ApiKeysWindow.xaml.cs">
       <DependentUpon>ApiKeysWindow.xaml</DependentUpon>
     </Compile>

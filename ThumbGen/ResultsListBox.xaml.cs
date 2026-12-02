@@ -2604,8 +2604,10 @@ namespace ThumbGen
             }
         }
 
+        private readonly HashSet<BackdropBase> _sizeRequested = new HashSet<BackdropBase>();
+
         // a backdrop tile got its image: fill in the size when the source did not report one ("? x ?")
-        private void BackdropImage_TargetUpdated(object sender, System.Windows.Data.DataTransferEventArgs e)
+        private void BackdropImage_TargetUpdated(object sender, RoutedEventArgs e)
         {
             System.Windows.Controls.Image _img = sender as System.Windows.Controls.Image;
             BackdropBase _item = _img != null ? _img.DataContext as BackdropBase : null;
@@ -2613,20 +2615,24 @@ namespace ThumbGen
             {
                 return;
             }
-            BitmapSource _src = _img.Source as BitmapSource;
-            if (_src == null)
+            // read the real size of the full-size image from its first bytes, in the background
+            string _original = _item.OriginalUrl;
+            if (string.IsNullOrEmpty(_original) || _sizeRequested.Contains(_item))
             {
                 return;
             }
-            string _url = _item.ThumbUrl;
-            if (_src.IsDownloading)
+            _sizeRequested.Add(_item);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                _src.DownloadCompleted += delegate { _item.SetSizeFromLoadedImage(_url, _src.PixelWidth, _src.PixelHeight); };
-            }
-            else
-            {
-                _item.SetSizeFromLoadedImage(_url, _src.PixelWidth, _src.PixelHeight);
-            }
+                int[] _size = ImageHeader.GetSize(_original);
+                if (_size != null && _size[0] > 1 && _size[1] > 1)
+                {
+                    this.Dispatcher.BeginInvoke((Action)delegate
+                    {
+                        _item.SetSizeFromLoadedImage(_original, _size[0], _size[1]);
+                    });
+                }
+            });
         }
 
         private void Image_PreviewMouseMove(object sender, MouseEventArgs e)
