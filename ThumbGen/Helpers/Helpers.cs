@@ -2272,7 +2272,9 @@ namespace ThumbGen
                 {
                     _img = new BitmapImage();
                     Uri _imageSource = new Uri(_path, UriKind.RelativeOrAbsolute);
-                    if (!_imageSource.IsAbsoluteUri || _imageSource.Scheme == "http")
+                    // web images are loaded by WPF itself; https was missing here, so every https image
+                    // (IMDb/metahub, Blu-ray, Rotten Tomatoes, Letterboxd, fanart.tv...) showed an empty tile
+                    if (!_imageSource.IsAbsoluteUri || _imageSource.Scheme == Uri.UriSchemeHttp || _imageSource.Scheme == Uri.UriSchemeHttps)
                     {
                         return _path;
                     }
