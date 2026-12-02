@@ -331,10 +331,11 @@ namespace ThumbGen
                 ResultsList.Add(_item);
                 if (!skipImages)
                 {
-                    BackdropItem _bi = new BackdropItem(_id, _id, CollectorName,
-                        string.Format("https://images.metahub.space/background/medium/{0}/img", _id),
-                        string.Format("https://images.metahub.space/background/large/{0}/img", _id));
-                    _bi.SetSize("1920", "1080");
+                    // metahub's "large" background is always WebP, which ThumbGen cannot decode (blank tile,
+                    // no sheet background); "medium" is a real 1280x720 JPEG
+                    string _bg = string.Format("https://images.metahub.space/background/medium/{0}/img", _id);
+                    BackdropItem _bi = new BackdropItem(_id, _id, CollectorName, _bg, _bg);
+                    _bi.SetSize("1280", "720");
                     BackdropsList.Add(_bi);
                 }
             }
