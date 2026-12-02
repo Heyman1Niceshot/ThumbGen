@@ -12,6 +12,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.CINEPASSION)]
     internal class CinePassionCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "the passion-xbmc.org scraper API is gone (HTTP 410)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.CINEPASSION; }
@@ -68,6 +78,7 @@ namespace ThumbGen
                 HttpWebRequest wreq = (HttpWebRequest)WebRequest.Create(url);
                 wreq.AllowWriteStreamBuffering = true;
                 wreq.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+                WebDefaults.Apply(wreq);
 
                 wresp = (HttpWebResponse)wreq.GetResponse();
 

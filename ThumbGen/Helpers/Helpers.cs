@@ -450,36 +450,29 @@ namespace ThumbGen
 
                 WebRequest req = WebRequest.Create(url);
                 req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.CacheIfAvailable);
-                req.Timeout = 30000;
+                WebDefaults.Apply(req);
 
-                WebResponse response = req.GetResponse();
-                Stream stream = response.GetResponseStream();
-
-                //Download in chuncks
-                //byte[] buffer = new byte[8192];
-
-                //Get Total Size
-                int dataLength = (int)response.ContentLength;
-
-                //Download to memory
-                //Note: adjust the streams here to download directly to the hard drive
+                // always dispose the response: a leaked response keeps the connection busy and
+                // later requests to the same host wait for it until they time out
+                using (WebResponse response = req.GetResponse())
+                using (Stream stream = response.GetResponseStream())
                 using (MemoryStream memStream = new MemoryStream())
                 {
-                    stream.CopyToAsync(memStream);
-                    memStream.Position = 0;
-
-                    //Convert the downloaded stream to a byte array
+                    stream.CopyTo(memStream);
                     downloadedData = memStream.ToArray();
-
-                    //Clean up
-                    stream.Dispose();
-                    stream.Close();
-                    stream = null;
                 }
-                response.Close();
-                response = null;
 
-                return downloadedData;
+                // WebP images become JPEG right away (GDI+ and the sheet renderer cannot read WebP)
+                return ImageConvert.WebPToJpegIfNeeded(downloadedData);
+            }
+            catch (WebException wex)
+            {
+                if (wex.Response != null)
+                {
+                    wex.Response.Close();
+                }
+                Loggy.Logger.DebugException("There was an error accessing the URL:" + url, wex);
+                return null;
             }
             catch (Exception ex)
             {
@@ -490,9 +483,10 @@ namespace ThumbGen
             }
         }
 
-        public static bool ResizeImage(Stream originalImage, Stream destThumbNailFile, long quality, bool keepAspectRatio, bool allowCrop, System.Drawing.Size targetSize, bool forceSkipWatermark)
+        /// <summary>Resizes (and watermarks) the image once; the caller encodes it, possibly several times.</summary>
+        public static Bitmap RenderResized(Stream originalImage, bool keepAspectRatio, bool allowCrop, System.Drawing.Size targetSize, bool forceSkipWatermark)
         {
-            bool _result = false;
+            Bitmap _result = null;
 
             try
             {
@@ -535,18 +529,13 @@ namespace ThumbGen
                             destHeight = (int)(sourceHeight * nPercent);
                         }
 
-                    using (Bitmap thumb = new Bitmap(destWidth, destHeight))
+                    Bitmap thumb = new Bitmap(destWidth, destHeight);
                     {
                         using (Graphics g = Graphics.FromImage(thumb))
                         {
                             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
                             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                             g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
-                            //Set Image codec of JPEG type, the index of JPEG codec is "1"            
-                            System.Drawing.Imaging.ImageCodecInfo codec = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()[1];
-                            //Set the parameters for defining the quality of the thumbnail...         
-                            System.Drawing.Imaging.EncoderParameters eParams = new System.Drawing.Imaging.EncoderParameters(1);
-                            eParams.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
                             //Now draw the image on the instance of thumbnail Bitmap object            
                             g.DrawImage(allowCrop ? _croppedbmp : bmp, new Rectangle(0, 0, destWidth, destHeight));
 
@@ -583,13 +572,7 @@ namespace ThumbGen
                                 catch { }
                             }
 
-                            thumb.Save(destThumbNailFile, codec, eParams);
-                            if (destThumbNailFile.CanSeek)
-                            {
-                                destThumbNailFile.Position = 0;
-                            }
-
-                            _result = true;
+                            _result = thumb;
                         }
                     }
                     if (_croppedbmp != null)
@@ -601,9 +584,38 @@ namespace ThumbGen
             }
             catch
             {
-                _result = false;
+                _result = null;
             }
             return _result;
+        }
+
+        /// <summary>Saves a bitmap as JPEG with the given quality (5-100).</summary>
+        public static void EncodeJpeg(Bitmap bmp, Stream dest, long quality)
+        {
+            System.Drawing.Imaging.ImageCodecInfo codec = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.MimeType == "image/jpeg")
+                                                           ?? System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()[1];
+            using (System.Drawing.Imaging.EncoderParameters eParams = new System.Drawing.Imaging.EncoderParameters(1))
+            {
+                eParams.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, Math.Max(5L, Math.Min(100L, quality)));
+                bmp.Save(dest, codec, eParams);
+            }
+            if (dest.CanSeek)
+            {
+                dest.Position = 0;
+            }
+        }
+
+        public static bool ResizeImage(Stream originalImage, Stream destThumbNailFile, long quality, bool keepAspectRatio, bool allowCrop, System.Drawing.Size targetSize, bool forceSkipWatermark)
+        {
+            using (Bitmap _thumb = RenderResized(originalImage, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+            {
+                if (_thumb == null)
+                {
+                    return false;
+                }
+                EncodeJpeg(_thumb, destThumbNailFile, quality);
+                return true;
+            }
         }
 
         public static System.Windows.Media.Color GetColorFromIndex(int colorIndex)
@@ -679,54 +691,62 @@ namespace ThumbGen
                         }
 
                         Loggy.Logger.Debug(string.Format("Resizing {0} to {1}", imageURL, destinationImagePath));
-                        bool _tooBig = true;
-                        long _quality = 100L;
                         DateTime _start = DateTime.UtcNow;
-                        while (_tooBig)
+                        if (maxFilesize != double.PositiveInfinity)
                         {
-                            if (maxFilesize != double.PositiveInfinity)
+                            // resize ONCE, then find the best JPEG quality that fits the max file size with a
+                            // binary search (about 7 quick encodes). The old loop re-decoded and re-resized the
+                            // image for every quality step (100, 99, ... and down into negative values),
+                            // which could take a minute per image.
+                            using (Bitmap _thumb = Helpers.RenderResized(_ms, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
                             {
-                                using (MemoryStream _destStream = new MemoryStream())
+                                if (_thumb != null)
                                 {
-                                    if (Helpers.ResizeImage(_ms, _destStream, _quality, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+                                    byte[] _best = null;
+                                    long _bestQuality = 0;
+                                    long _lo = 5, _hi = 100;
+                                    while (_lo <= _hi)
                                     {
-                                        long _size = _destStream.Length;
-                                        _tooBig = _size > maxFilesize;
-                                        Loggy.Logger.Debug(string.Format("Q {0}, S {1} - {2}", _quality, _size, _tooBig.ToString()));
-                                        _quality = _quality > 95 ? _quality - 1 : _quality - 5;
-                                        // if not too big, write the stream to file
-                                        if (!_tooBig)
+                                        long _q = (_lo + _hi) / 2;
+                                        using (MemoryStream _destStream = new MemoryStream())
                                         {
-                                            _destStream.CopyTo(destinationImagePath);
+                                            Helpers.EncodeJpeg(_thumb, _destStream, _q);
+                                            if (_destStream.Length <= maxFilesize)
+                                            {
+                                                _best = _destStream.ToArray();
+                                                _bestQuality = _q;
+                                                _lo = _q + 1;
+                                            }
+                                            else
+                                            {
+                                                _hi = _q - 1;
+                                            }
                                         }
                                     }
-                                    else
+                                    if (_best == null)
                                     {
-                                        // no need to save img as it is saved already
-                                        _tooBig = false;
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                // no need to save img as it is saved already
-                                _tooBig = false;
-                                // check if it needs resizing and do it, even if there is no max filesize
-                                if (targetSize.Width != 0 && targetSize.Height != 0)
-                                {
-                                    using (MemoryStream _destStream = new MemoryStream())
-                                    {
-                                        if (Helpers.ResizeImage(_ms, _destStream, _quality, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+                                        // even the lowest quality is too big: keep the smallest possible
+                                        using (MemoryStream _destStream = new MemoryStream())
                                         {
-                                            _destStream.CopyTo(destinationImagePath);
+                                            Helpers.EncodeJpeg(_thumb, _destStream, 5);
+                                            _best = _destStream.ToArray();
+                                            _bestQuality = 5;
                                         }
                                     }
+                                    File.WriteAllBytes(destinationImagePath, _best);
+                                    Loggy.Logger.Debug(string.Format("Saved with quality {0}, {1} bytes (max {2}) in {3:0.00}s", _bestQuality, _best.Length, maxFilesize, (DateTime.UtcNow - _start).TotalSeconds));
                                 }
                             }
-                            // do not try more than 1 minute
-                            if (DateTime.UtcNow - _start > TimeSpan.FromMinutes(1))
+                        }
+                        else if (targetSize.Width != 0 && targetSize.Height != 0)
+                        {
+                            // no max file size: resize only (the original was already copied above)
+                            using (MemoryStream _destStream = new MemoryStream())
                             {
-                                break;
+                                if (Helpers.ResizeImage(_ms, _destStream, 100L, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+                                {
+                                    _destStream.CopyTo(destinationImagePath);
+                                }
                             }
                         }
                         _ms.Dispose();
@@ -737,7 +757,8 @@ namespace ThumbGen
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(ex.Message, "Exception", MessageBoxButton.OK, MessageBoxImage.Error);
+                    // log only: no modal popup for a failed image download/save
+                    Loggy.Logger.ErrorException("download/save image failed", ex);
                 }
             }
             return _result;
@@ -902,12 +923,12 @@ namespace ThumbGen
             string str = string.Empty;
             try
             {
-                WebClient client = new WebClient();
-                client.Headers.Add("user-agent", "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)");
-                //client.Proxy = proxy;
-                byte[] bytes = client.DownloadData(url);
-                str = encoding.GetString(bytes);
-                bytes = null;
+                using (WebClient client = new TimeoutWebClient())
+                {
+                    byte[] bytes = client.DownloadData(url);
+                    str = encoding.GetString(bytes);
+                    bytes = null;
+                }
             }
             catch (Exception exception)
             {
@@ -1506,13 +1527,13 @@ namespace ThumbGen
         {
             string str = "";
             SetAllowUnsafeHeaderParsing();
-            WebClient client = new WebClient();
+            WebClient client = new TimeoutWebClient();
             string str2 = "";
             try
             {
                 //client.Proxy = oProxy;
                 client.Encoding = oEncoding;
-                client.Headers.Add(HttpRequestHeader.UserAgent, "Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US) AppleWebKit/532.5 (KHTML, like Gecko) Chrome/4.0.249.78 Safari/532.5");
+                client.Headers.Add(HttpRequestHeader.UserAgent, WebDefaults.UserAgent);
                 client.Headers.Add(HttpRequestHeader.Accept, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
                 if (!string.IsNullOrEmpty(acceptedLanguages))
                 {
@@ -1576,6 +1597,11 @@ namespace ThumbGen
                     reader.Dispose();
                     responseStream.Close();
                     responseStream.Dispose();
+                    exception.Response.Close();
+                }
+                else
+                {
+                    Loggy.Logger.DebugException("getpage", exception);
                 }
             }
             catch (Exception exception2)
@@ -1597,36 +1623,40 @@ namespace ThumbGen
                 // Set values for the request back
                 _req.Method = "POST";
                 _req.ContentType = "application/x-www-form-urlencoded";
-                _req.UserAgent = "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/4.0; .NET CLR 2.0.50727; .NET CLR 3.0.4506.2152; .NET CLR 3.5.30729; .NET4.0C; .NET4.0E)";
+                _req.UserAgent = WebDefaults.UserAgent;
+                WebDefaults.Apply(_req);
 
-                _req.ContentLength = postData.Length;
+                // write raw bytes (a StreamWriter would add a BOM and break ContentLength)
+                byte[] _postBytes = encoding.GetBytes(postData);
+                _req.ContentLength = _postBytes.Length;
                 // Write the request
                 try
                 {
-                    StreamWriter _stOut = new StreamWriter(_req.GetRequestStream(), encoding);
-                    _stOut.Write(postData);
-                    _stOut.Close();
+                    using (Stream _stOut = _req.GetRequestStream())
+                    {
+                        _stOut.Write(_postBytes, 0, _postBytes.Length);
+                    }
                 }
                 catch
                 {
                     return _result;
                 }
                 // Do the request to get the response
-                WebResponse _response = _req.GetResponse();
-                Stream receiveStream = _response.GetResponseStream();
-
-                // Pipes the stream to a higher level stream reader with the required encoding format. 
-                StreamReader readStream = new StreamReader(receiveStream, encoding);
-
-                _result = readStream.ReadToEnd();
-                _response.Close();
-                readStream.Close();
+                using (WebResponse _response = _req.GetResponse())
+                using (StreamReader readStream = new StreamReader(_response.GetResponseStream(), encoding))
+                {
+                    _result = readStream.ReadToEnd();
+                }
             }
             }
             catch (WebException we)
             {
-                Loggy.Logger.Error(we.Message);
-                MessageBox.Show(we.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                if (we.Response != null)
+                {
+                    we.Response.Close();
+                }
+                // log only: a popup per failed request blocks batch runs (e.g. "(405) Method Not Allowed")
+                Loggy.Logger.Error("GetPagePost " + url + ": " + we.Message);
 
             }
             return _result;
@@ -2074,67 +2104,6 @@ namespace ThumbGen
             }
         }
 
-        private const int DEFAULT_BUFFER_SIZE = short.MaxValue; // +32767
-        public static void CopyToAsync(this Stream input, Stream output)
-        {
-            input.CopyToAsync(output, DEFAULT_BUFFER_SIZE);
-        }
-
-        public static void CopyToAsync(this Stream input, Stream output, int bufferSize)
-        {
-            if (!input.CanRead) throw new InvalidOperationException("input must be open for reading");
-            if (!output.CanWrite) throw new InvalidOperationException("output must be open for writing");
-
-            byte[][] buf = { new byte[bufferSize], new byte[bufferSize] };
-            int[] bufl = { 0, 0 };
-            int bufno = 0;
-            IAsyncResult read = input.BeginRead(buf[bufno], 0, buf[bufno].Length, null, null);
-            IAsyncResult write = null;
-
-            while (true)
-            {
-
-                // wait for the read operation to complete
-                read.AsyncWaitHandle.WaitOne();
-                bufl[bufno] = input.EndRead(read);
-
-                // if zero bytes read, the copy is complete
-                if (bufl[bufno] == 0)
-                {
-                    break;
-                }
-
-                // wait for the in-flight write operation, if one exists, to complete
-                // the only time one won't exist is after the very first read operation completes
-                if (write != null)
-                {
-                    write.AsyncWaitHandle.WaitOne();
-                    output.EndWrite(write);
-                }
-
-                // start the new write operation
-                write = output.BeginWrite(buf[bufno], 0, bufl[bufno], null, null);
-
-                // toggle the current, in-use buffer
-                // and start the read operation on the new buffer.
-                //
-                // Changed to use XOR to toggle between 0 and 1.
-                // A little speedier than using a ternary expression.
-                bufno ^= 1; // bufno = ( bufno == 0 ? 1 : 0 ) ;
-                read = input.BeginRead(buf[bufno], 0, buf[bufno].Length, null, null);
-
-            }
-
-            // wait for the final in-flight write operation, if one exists, to complete
-            // the only time one won't exist is if the input stream is empty.
-            if (write != null)
-            {
-                write.AsyncWaitHandle.WaitOne();
-                output.EndWrite(write);
-            }
-
-            output.Flush();
-        }
     }
 
     public static class ListExtensions
@@ -2330,7 +2299,9 @@ namespace ThumbGen
                 {
                     _img = new BitmapImage();
                     Uri _imageSource = new Uri(_path, UriKind.RelativeOrAbsolute);
-                    if (!_imageSource.IsAbsoluteUri || _imageSource.Scheme == "http")
+                    // web images are loaded by WPF itself; https was missing here, so every https image
+                    // (IMDb/metahub, Blu-ray, Rotten Tomatoes, Letterboxd, fanart.tv...) showed an empty tile
+                    if (!_imageSource.IsAbsoluteUri || _imageSource.Scheme == Uri.UriSchemeHttp || _imageSource.Scheme == Uri.UriSchemeHttps)
                     {
                         return _path;
                     }

@@ -1,18 +1,23 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Globalization;
 using System.Linq;
-using System.Text;
-using System.Xml;
-using System.Xml.Linq;
-using AlloCine;
+using System.Net;
+using Newtonsoft.Json.Linq;
 
 namespace ThumbGen.Collectors
 {
-
+    /// <summary>
+    /// AlloCiné (French). The old partner API (api.allocine.fr) is gone; rewritten against the website:
+    /// its autocomplete JSON for the search, and the film page's schema.org data for the info
+    /// (French title and plot, director, cast, genres, rating, poster).
+    /// </summary>
     [MovieCollector(BaseCollector.ALLOCINE)]
     internal class AllocineCollector : BaseCollector
     {
+        private const string ImageHost = "https://fr.web.img6.acsta.net";
+        private const int MaxResults = 6;
+
         public override string CollectorName
         {
             get { return BaseCollector.ALLOCINE; }
@@ -25,180 +30,106 @@ namespace ThumbGen.Collectors
 
         public override string Host
         {
-            get { return "http://www.allocine.fr"; }
+            get { return "https://www.allocine.fr"; }
         }
 
         public override bool SupportsMovieInfo
         {
-            get
-            {
-                return true;
-            }
-        }
-
-        public override bool SupportsBackdrops
-        {
-            get
-            {
-                return true;
-            }
-        }
-
-        private string GetSearchUrl(string keywords)
-        {
-            return string.Format("http://api.allocine.fr/rest/v3/search?partner=YW5kcm9pZC12M3M&filter=movie,tvseries&q={0}&count=10&format=xml", keywords.Replace(" ", "+"));
-        }
-
-        private string GetQueryMovieDetailsUrl(string id)
-        {
-            return string.Format("http://api.allocine.fr/rest/v3/movie?partner=YW5kcm9pZC12M3M&code={0}&format=xml&profile=large&filter=movie,tvseries", id);
-        }
-
-        private string GetMovieUrl(string id)
-        {
-            return string.Format("http://www.allocine.fr/film/fichefilm_gen_cfilm={0}.html", id);
-        }
-
-        private static XName GetName(string name)
-        {
-            return XName.Get(name, "http://www.allocine.net/v6/ns/");
-        }
-
-        protected override MovieInfo GetMovieInfo(string input)
-        {
-            // input is the id of the movie
-            var _result = new MovieInfo();
-
-            if (string.IsNullOrEmpty(input)) return _result;
-            var id = -1;
-            if (!int.TryParse(input, out id)) return _result;
-
-            var api = new AlloCineApi();
-            var movie = api.MovieGetInfo(id);
-            if (movie.Error != null) return _result;
-            try
-            {
-
-                _result.OriginalTitle = movie.OriginalTitle;
-
-                string _title = movie.Title;
-                _result.Name = string.IsNullOrEmpty(_title) ? _result.OriginalTitle : _title;
-
-                _result.Year = movie.ProductionYear;
-
-                if (movie.Release != null)
-                {
-                    _result.ReleaseDate = movie.Release.ReleaseDate;
-                }
-
-                if (movie.Trailer != null)
-                {
-                    _result.Trailer = movie.Trailer.Href;
-                }
-
-                _result.Countries = movie.NationalityList.Select(x => x.Value).ToList();
-
-                _result.Genre = movie.GenreList.Select(x => x.Value).ToList();
-
-                //_result.Cast = movie.CastMemberList.Take(Math.Max(movie.CastMemberList.Count, 5)).Select(x => x.Person.Name).ToList();
-                _result.Cast = movie.CastingShort.Actors.Split(',').ToTrimmedList();
-
-                _result.Director = movie.CastingShort.Directors.Split(',').ToTrimmedList();
-
-                int _minutes = 0;
-                Int32.TryParse(movie.Runtime, out _minutes);
-                _result.Runtime = Math.Abs(_minutes / 60).ToString();
-
-                if (movie.Statistics != null)
-                {
-                    string _r = movie.Statistics.UserRating;
-                    if (!string.IsNullOrEmpty(_r))
-                    {
-                        _result.Rating = _r;
-                        _result.Rating = (_result.dRating*2).ToString();
-                    }
-                }
-                _result.Overview = movie.SynopsisShort;
-                if (string.IsNullOrEmpty(_result.Overview))
-                {
-                    _result.Overview = movie.Synopsis;
-                }
-                else
-                {
-                    _result.Comments = movie.Synopsis;
-                }
-
-                // backdrops
-                movie.MediaList
-                    .Where(x => x.Type != null && x.Type.Code == "31006" && x.Thumbnail != null)
-                    .Select(x => x.Thumbnail.Href).ToList()
-                    .ForEach( x=>
-                        {
-                            var _bi = new BackdropItem(input, null, this.CollectorName, x, x);
-                            BackdropsList.Add(_bi);    
-                        });
-            }
-            catch (Exception ex)
-            {
-                Loggy.Logger.DebugException("Allocine: ", ex);
-            }
-            return _result;
-        }
-
-        private XDocument GetXDocument(string page)
-        {
-            XDocument doc = null;
-            using (var oStream = new MemoryStream(new System.Text.UTF8Encoding().GetBytes(page)))
-            {
-                doc = XDocument.Load(XmlReader.Create(oStream));
-            }
-            return doc;
+            get { return true; }
         }
 
         public override bool GetResults(string keywords, string imdbID, bool skipImages)
         {
-            bool result = false;
+            if (string.IsNullOrEmpty(keywords))
+            {
+                return false;
+            }
+            JToken _json = null;
             try
             {
-                var api = new AlloCineApi();
-                var feed = api.Search(keywords);
-                if (feed.Error == null)
+                using (TimeoutWebClient _c = new TimeoutWebClient())
                 {
-                    foreach (var movie in feed.MovieList)
-                    {
-                        if (FileManager.CancellationPending)
-                        {
-                            return ResultsList.Count != 0;
-                        }
-                        try
-                        {
-                            string id = movie.Code;
-                            string originalTitle = movie.OriginalTitle;
-                            string title = movie.Title;
-                            title = string.IsNullOrEmpty(title) ? originalTitle : title;
-                            MovieInfo movieInfo = GetMovieInfo(id);
-                            string posterPath = movie.Poster.Href;
-                            string imageUrl = string.IsNullOrEmpty(posterPath) ? null : posterPath;
-
-                            var movieItem = new ResultMovieItem(id, title, imageUrl, CollectorName);
-                            movieItem.CollectorMovieUrl = id != null ? GetMovieUrl(id) : null;
-                            movieItem.MovieInfo = movieInfo;
-                            ResultsList.Add(movieItem);
-                            result = true;
-                        }
-                        catch (Exception ex)
-                        {
-                            Loggy.Logger.DebugException("Allocine iteration: ", ex);
-                        }
-                    }
+                    _c.Encoding = System.Text.Encoding.UTF8;
+                    _c.Headers[HttpRequestHeader.Accept] = "application/json";
+                    _c.Headers[HttpRequestHeader.AcceptLanguage] = "fr-FR,fr;q=0.9";
+                    _json = JToken.Parse(_c.DownloadString(Host + "/_/autocomplete/" + Uri.EscapeDataString(keywords)));
                 }
+            }
+            catch (WebException ex)
+            {
+                if (ex.Response != null)
+                {
+                    ex.Response.Close();
+                }
+                Loggy.Logger.DebugException("AlloCine search", ex);
             }
             catch (Exception ex)
             {
-                Loggy.Logger.DebugException("Allocine results: ", ex);
+                Loggy.Logger.DebugException("AlloCine search", ex);
+            }
+            JArray _results = _json != null ? _json.SelectToken("results") as JArray : null;
+            if (_results == null)
+            {
+                return false;
             }
 
-            return result;
+            foreach (JToken _r in _results.Where(x => (string)x["entity_type"] == "movie" || (string)x["entity_type"] == "series").Take(MaxResults * 2))
+            {
+                if (FileManager.CancellationPending || ResultsList.Count >= MaxResults)
+                {
+                    break;
+                }
+                string _year = _r.SelectToken("data.year") != null ? _r.SelectToken("data.year").ToString() : null;
+                if (string.IsNullOrEmpty(_year) || !IsValidYear(_year))
+                {
+                    continue;
+                }
+                // the autocomplete is sorted by popularity: keep titles that actually contain the words
+                string _label = (string)_r["label"] ?? string.Empty;
+                string _original = (string)_r["original_label"] ?? string.Empty;
+                string _k = keywords.ToLowerInvariant();
+                if (!_label.ToLowerInvariant().Contains(_k) && !_original.ToLowerInvariant().Contains(_k) &&
+                    !_k.Split(' ').Where(x => x.Length > 2).All(w => (_label + " " + _original).ToLowerInvariant().Contains(w)))
+                {
+                    continue;
+                }
+                try
+                {
+                    string _id = (string)_r["entity_id"];
+                    bool _series = (string)_r["entity_type"] == "series";
+                    string _url = string.Format(_series ? "{0}/series/ficheserie_gen_cserie={1}.html" : "{0}/film/fichefilm_gen_cfilm={1}.html", Host, _id);
+                    MovieInfo _info = new MovieInfo();
+                    _info.Name = _label;
+                    _info.OriginalTitle = string.IsNullOrEmpty(_original) ? _label : _original;
+                    _info.Year = _year;
+
+                    string _page = Helpers.GetPage(_url);
+                    string _image = PageMeta.FillMovieInfo(PageMeta.FindJsonLd(_page, "Movie", "TVSeries"), _info);
+                    _info.Name = _label;   // keep the French title from the search
+                    _info.Year = _year;
+                    if (string.IsNullOrEmpty(_info.Overview))
+                    {
+                        _info.Overview = PageMeta.FirstMeta(_page, "og:description");
+                    }
+                    string _posterPath = _r.SelectToken("data.poster_path") != null ? _r.SelectToken("data.poster_path").ToString() : null;
+                    string _poster = !string.IsNullOrEmpty(_posterPath) ? ImageHost + _posterPath : (_image ?? PageMeta.FirstMeta(_page, "og:image"));
+                    // AlloCiné uses a grey placeholder ("empty_portrait.png") when there is no poster
+                    if (!string.IsNullOrEmpty(_poster) && _poster.Contains("/empty/"))
+                    {
+                        _poster = null;
+                    }
+
+                    ResultMovieItem _item = new ResultMovieItem(_id, _info.Name, _poster, CollectorName);
+                    _item.MovieInfo = _info;
+                    _item.CollectorMovieUrl = _url;
+                    ResultsList.Add(_item);
+                }
+                catch (Exception ex)
+                {
+                    Loggy.Logger.DebugException("AlloCine", ex);
+                }
+            }
+            return ResultsList.Count != 0;
         }
     }
 }

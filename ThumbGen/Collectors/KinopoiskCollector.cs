@@ -9,6 +9,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.KINOPOISK)]
     internal class KinopoiskCollector: BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "kinopoisk.ru redirects to a Yandex login page"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.KINOPOISK; }

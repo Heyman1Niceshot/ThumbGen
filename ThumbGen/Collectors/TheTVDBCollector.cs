@@ -43,7 +43,7 @@ namespace ThumbGen
 
         public override string Host
         {
-            get { return "http://thetvdb.com"; }
+            get { return "https://thetvdb.com"; }
         }
 
         public override string CollectorName
@@ -111,7 +111,7 @@ namespace ThumbGen
                 HttpWebRequest wreq = (HttpWebRequest)WebRequest.Create(url);
                 wreq.AllowWriteStreamBuffering = true;
                 wreq.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
-                wreq.Timeout = 15000;
+                WebDefaults.Apply(wreq);
 
                 try
                 {
@@ -244,6 +244,107 @@ namespace ThumbGen
             return TVShowsHelper.IsSameSeriesBeingProcessed(this.CurrentMovie.FilePath, m_EpisodeData);
         }
 
+        private static bool HasSeriesNode(MemoryStream stream)
+        {
+            if (stream == null || stream.Length == 0)
+            {
+                return false;
+            }
+            try
+            {
+                stream.Position = 0;
+                XmlDocument _d = new XmlDocument();
+                _d.Load(stream);
+                return _d.SelectNodes("//Series").Count != 0;
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                stream.Position = 0;
+            }
+        }
+
+        /// <summary>
+        /// Name search through TMDb (search/tv + external_ids), then the series records from TheTVDB by id.
+        /// Returns XML shaped like GetSeries.php output (&lt;Data&gt;&lt;Series&gt;&lt;seriesid&gt;...), or null.
+        /// </summary>
+        private MemoryStream SearchSeriesViaTmdb(string keywords)
+        {
+            try
+            {
+                string _lang = FileManager.Configuration.Options.MovieSheetsOptions.TVShowsLanguage;
+                if (string.IsNullOrEmpty(_lang))
+                {
+                    _lang = "en";
+                }
+                string _searchJson = Helpers.GetPage(string.Format("https://api.themoviedb.org/3/search/tv?api_key={0}&query={1}",
+                    TheMovieDbCollector.AccessKey, HttpUtility.UrlEncode(keywords)));
+                if (string.IsNullOrEmpty(_searchJson))
+                {
+                    return null;
+                }
+                var _results = Newtonsoft.Json.Linq.JObject.Parse(_searchJson)["results"] as Newtonsoft.Json.Linq.JArray;
+                if (_results == null || _results.Count == 0)
+                {
+                    return null;
+                }
+
+                XmlDocument _out = new XmlDocument();
+                XmlElement _data = _out.CreateElement("Data");
+                _out.AppendChild(_data);
+
+                foreach (var _r in _results.Take(5))
+                {
+                    string _ext = Helpers.GetPage(string.Format("https://api.themoviedb.org/3/tv/{0}/external_ids?api_key={1}",
+                        (string)_r["id"], TheMovieDbCollector.AccessKey));
+                    if (string.IsNullOrEmpty(_ext))
+                    {
+                        continue;
+                    }
+                    string _tvdbId = (string)Newtonsoft.Json.Linq.JObject.Parse(_ext)["tvdb_id"];
+                    if (string.IsNullOrEmpty(_tvdbId))
+                    {
+                        continue;
+                    }
+                    MemoryStream _s = SendRequest(string.Format("{0}{1}/{2}.xml", BaseUrl, _tvdbId, _lang));
+                    if (!HasSeriesNode(_s))
+                    {
+                        _s = SendRequest(string.Format("{0}{1}/en.xml", BaseUrl, _tvdbId));
+                    }
+                    if (!HasSeriesNode(_s))
+                    {
+                        continue;
+                    }
+                    XmlDocument _sd = new XmlDocument();
+                    _sd.Load(_s);
+                    XmlNode _series = _sd.SelectSingleNode("//Series");
+                    XmlNode _imported = _out.ImportNode(_series, true);
+                    // series/<id>.xml uses <id>; the search parser expects <seriesid>
+                    XmlElement _sid = _out.CreateElement("seriesid");
+                    _sid.InnerText = _tvdbId;
+                    _imported.AppendChild(_sid);
+                    _data.AppendChild(_imported);
+                }
+
+                if (!_data.HasChildNodes)
+                {
+                    return null;
+                }
+                MemoryStream _result = new MemoryStream();
+                _out.Save(_result);
+                _result.Position = 0;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.DebugException("TVDB search via TMDb", ex);
+                return null;
+            }
+        }
+
         private bool GetSeries(string keywords)
         {
             m_Series.Clear();
@@ -283,6 +384,16 @@ namespace ThumbGen
                     {
                         _seriesUrl = string.Format("{0}/api/GetSeries.php?seriesname={1}", m_MirrorPath, keywords);
                         _stream = SendRequest(_seriesUrl);
+                    }
+                    // TheTVDB's legacy name search now always answers an empty <Data/>:
+                    // find the series through TMDb and fetch it from TheTVDB by id instead
+                    if (!HasSeriesNode(_stream))
+                    {
+                        MemoryStream _viaTmdb = SearchSeriesViaTmdb(keywords);
+                        if (_viaTmdb != null)
+                        {
+                            _stream = _viaTmdb;
+                        }
                     }
                 }
 

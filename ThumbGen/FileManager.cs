@@ -518,7 +518,7 @@ namespace ThumbGen
             {
                 foreach (CollectorNode _node in collectors)
                 {
-                    if (_node.IsSelected)
+                    if (_node.IsSelected && (_node.Collector == null || !_node.Collector.IsDead))
                     {
                         _result.Add(_node);
                     }
@@ -948,7 +948,13 @@ namespace ThumbGen
                             // check if online
                             try
                             {
-                                IPHostEntry _inetServer = Dns.GetHostEntry(_node.Collector.Host.Replace("http://", String.Empty));
+                                string _host = _node.Collector.Host ?? string.Empty;
+                                Uri _hostUri;
+                                if (Uri.TryCreate(_host, UriKind.Absolute, out _hostUri) && !_hostUri.IsFile)
+                                {
+                                    _host = _hostUri.Host; // works for http:// and https:// hosts
+                                }
+                                IPHostEntry _inetServer = Dns.GetHostEntry(_host);
                                 // add it if online
                                 _collectors.Add(_node.Collector);
                             }

@@ -22,7 +22,7 @@ namespace ThumbGen
 
         public override string Host
         {
-            get { return "http://blu-ray.com"; }
+            get { return "https://www.blu-ray.com"; }
         }
 
         public override string Tooltip
@@ -53,7 +53,7 @@ namespace ThumbGen
         {
             get
             {
-                return "http://www.blu-ray.com/search/?quicksearch=1&quicksearch_country=US&quicksearch_keyword={0}&section=bluraymovies";
+                return "https://www.blu-ray.com/search/?quicksearch=1&quicksearch_country=US&quicksearch_keyword={0}&section=bluraymovies";
             }
         }
 
@@ -61,7 +61,8 @@ namespace ThumbGen
         {
             get
             {
-                return "<a href=\"(http://www.blu-ray.com/movies/([^\\\"]*)/([0-9]*))/\">";
+                // search results carry the title with the year: title="The Matrix (1999)"
+                return "<a [^>]*?href=\"(https?://www\\.blu-ray\\.com/movies/([^\\\"/]*)/([0-9]+))/\" title=\"[^\"]*\\(\\d{4}";
             }
         }
 
@@ -117,7 +118,7 @@ namespace ThumbGen
         {
             get
             {
-                return "\\| (?<Runtime>\\d+) min \\|";
+                return ">(?<Runtime>\\d+) min</span>";
             }
         }
 
@@ -142,7 +143,7 @@ namespace ThumbGen
             get
             {
                 //return "<img src=\"(http://images\\d*\\.static-bluray\\.com/reviews/\\d+_\\d+\\.[^\"]+)\"";
-                return "id=\"screenshot\\d*\" src=\"(?<Link>http://images\\d*\\.static-bluray\\.com/reviews/[^\\.]+\\.jpg)\" width=\"(?<Width>\\d*)\" height=\"(?<Height>\\d*)\"";
+                return "<img src=\"(?<Link>https?://images\\d*\\.static-bluray\\.com/reviews/\\d+_\\d+_tn\\.jpg)\" width=\"(?<Width>\\d*)\" height=\"(?<Height>\\d*)\"";
             }
         }
 
@@ -184,10 +185,9 @@ namespace ThumbGen
 
             List<string> _cache = new List<string>();
 
-            // process backdrops here
-            //string _backdropsLink = relLink.Insert(relLink.LastIndexOf('/'), "-Screenshots");
-            string _backdropsLink = relLink + "#Screenshots";
-            string _backdropPage = Helpers.GetPage(_backdropsLink, Encoding.UTF8, true);
+            // process backdrops here: the screenshots are on the movie page itself, which was
+            // just downloaded (the old code fetched the same page a second time via "#Screenshots")
+            string _backdropPage = m_CurrentPage ?? Helpers.GetPage(relLink, Encoding.UTF8, true);
             if (!string.IsNullOrEmpty(_backdropPage))
             {
                 Regex _reg = new Regex(VisualSectionRegex, RegexOptions.IgnoreCase);
@@ -197,7 +197,8 @@ namespace ThumbGen
                     string _thumbUrl = _m2.Groups["Link"].Value;
                     if (!string.IsNullOrEmpty(_thumbUrl))
                     {
-                        _originalUrl = _thumbUrl.Insert(_thumbUrl.LastIndexOf('.'), "_large");
+                        // .../reviews/1280_1_tn.jpg -> .../reviews/1280_1_large.jpg
+                        _originalUrl = _thumbUrl.Replace("_tn.jpg", "_large.jpg");
                     }
 
                     // avoid duplicates returned by regex
@@ -218,6 +219,12 @@ namespace ThumbGen
             return _result;
         }
 
+        // movie page currently being processed (reused for the screenshots)
+        private string m_CurrentPage;
+
+        // every result costs one page download; the search lists many editions/bundles
+        private const int MaxResults = 10;
+
         private bool ProcessPage(string input, string id, bool skipImages, string link, string title)
         {
             bool _result = false;
@@ -231,7 +238,7 @@ namespace ThumbGen
                     return false;
                 }
 
-                string _imageUrl = string.Format("http://images.blu-ray.com/movies/covers/{0}_front.jpg", id);
+                string _imageUrl = string.Format("https://images.static-bluray.com/movies/covers/{0}_front.jpg", id);
 
                 if (!string.IsNullOrEmpty(_movieInfo.Name))
                 {
@@ -245,7 +252,9 @@ namespace ThumbGen
                 if (!skipImages && !string.IsNullOrEmpty(VisualSectionRegex))
                 {
                     // process the VisualSection if any
+                    m_CurrentPage = input;
                     bool _res = ProcessVisualSection(link, _movieInfo, id);
+                    m_CurrentPage = null;
                     if (_res)
                     {
                         _result = true;
@@ -264,11 +273,21 @@ namespace ThumbGen
             Regex regex = new Regex(SearchListRegex, RegexOptions.Multiline | RegexOptions.IgnoreCase);
             if (!string.IsNullOrEmpty(page))
             {
+                List<string> _seen = new List<string>();
                 foreach (Match match in regex.Matches(page))
                 {
                     if (FileManager.CancellationPending)
                     {
                         return ResultsList.Count != 0;
+                    }
+                    if (_seen.Contains(match.Groups[1].Value))
+                    {
+                        continue;
+                    }
+                    _seen.Add(match.Groups[1].Value);
+                    if (_seen.Count > MaxResults)
+                    {
+                        break;
                     }
                     try
                     {

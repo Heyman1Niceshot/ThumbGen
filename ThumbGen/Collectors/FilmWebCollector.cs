@@ -1,19 +1,23 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
+using Newtonsoft.Json.Linq;
 
 namespace ThumbGen
 {
+    /// <summary>
+    /// Filmweb.pl (Polish). Rewritten against the JSON API the website itself uses
+    /// (/api/v1/live/search, /title/{id}/info, /film/{id}/preview, /description, /rating).
+    /// </summary>
     [MovieCollector(BaseCollector.FILMWEB)]
-    internal class FilmWebCollector: BaseCollector
+    internal class FilmWebCollector : BaseCollector
     {
-        public override string CollectorName
-        {
-            get { return BaseCollector.FILMWEB; }
-        }
+        private const string Api = "https://www.filmweb.pl/api/v1";
+        private const string PosterBase = "https://fwcdn.pl/fpo";
+        private const int MaxResults = 8;
 
         public override Country Country
         {
@@ -22,244 +26,128 @@ namespace ThumbGen
 
         public override string Host
         {
-            get { return "http://www.filmweb.pl"; }
+            get { return "https://www.filmweb.pl"; }
+        }
+
+        public override string CollectorName
+        {
+            get { return FILMWEB; }
         }
 
         public override bool SupportsMovieInfo
         {
-            get
+            get { return true; }
+        }
+
+        private static JToken GetJson(string url)
+        {
+            string _s = Helpers.GetPage(url);
+            if (string.IsNullOrEmpty(_s))
             {
-                return true;
+                return null;
+            }
+            try
+            {
+                return JToken.Parse(_s);
+            }
+            catch
+            {
+                return null;
             }
         }
 
-        protected override string SearchListRegex
+        private static string Str(JToken t, string path)
         {
-            get
-            {
-                return "<a class=\"?hdr hdr-medium\"? href=\"(?<Link>/[^\"]*?)\"";
-            }
+            JToken _v = t != null ? t.SelectToken(path) : null;
+            return _v == null || _v.Type == JTokenType.Null ? null : _v.ToString();
         }
 
-        protected override string SearchMask
+        // "[person=87]Keanu Reeves[/person]" -> "Keanu Reeves"
+        private static string CleanMarkup(string s)
         {
-            get
-            {
-                //return "http://www.filmweb.pl/search?q={0}&alias=film";
-                return "http://www.filmweb.pl/search/film?q={0}";
-            }
+            return string.IsNullOrEmpty(s) ? s : Regex.Replace(s, "\\[/?[a-z]+(=[^\\]]*)?\\]", string.Empty).Trim();
         }
-
-        protected override string TitleRegex
-        {
-            get
-            {
-                return "<title>(?<Title>[^\\(]+)\\(";
-            }
-        }
-
-        protected override string CoverRegex
-        {
-            get
-            {
-                return "href=\"(?<Cover>[^\"]+?)\" class=\"?film_mini\"?>";
-            }
-        }
-
-        protected override string OriginalTitleRegex
-        {
-            get
-            {
-                return "<h2 class=\"text-large caption\">(?<OriginalTitle>[^<]+)</h2";
-            }
-        }
-
-        protected override string YearRegex
-        {
-            get
-            {
-                return "\\((?<Year>\\d{4})\\) -";
-            }
-        }
-
-        //protected override string RuntimeRegex
-        //{
-        //    get
-        //    {
-        //        return "class=\"?time\"?>(?<Runtime>[0-9]*?)<";
-        //    }
-        //}
-
-        protected override string PlotRegex
-        {
-            get
-            {
-                return "</div><p class=text>(?<Plot>[^<]+)<";
-            }
-        }
-
-        protected override string RatingRegex
-        {
-            get
-            {
-                return "> (?<Rating>\\d+,\\d+)</strong>/10";
-            }
-        }
-
-        protected override string GenresRegex
-        {
-            get
-            {
-                return "<a href=\"/search/film\\?genre[^\"]*\">(?<Genre>[^<]*?)</a>";
-            }
-        }
-
-        protected override string CountryRegex
-        {
-            get
-            {
-                return "<a href=\"/search/film\\?countryIds=\\d+\">(?<Country>[^<]+?)</a>";
-            }
-        }
-
-        //protected override string DirectorRegex
-        //{
-        //    get
-        //    {
-        //        return "<meta name=\"?keywords\"? content=\"(?<Director>[^\\s]+\\s[^\\s]+?)\\s";
-        //    }
-        //}
-
-        //protected override string ActorsRegex
-        //{
-        //    get
-        //    {
-        //        return "<img width=\"?\\d+\"? height=\"?\\d+\"? src=\"[^\"]+\" alt=\"(?<Actor>[^\"]+?)\"";
-        //    }
-        //}
-
-        protected override MovieInfo GetMovieInfo(string input)
-        {
-            MovieInfo _result = new MovieInfo();
-
-            _result.Name = GetItem(input, TitleRegex, "Title").Trim();
-            _result.OriginalTitle = GetItem(input, OriginalTitleRegex, "OriginalTitle").Trim().Trim('\r').Trim('\n').Trim('\t').Trim();
-            _result.OriginalTitle = string.IsNullOrEmpty(_result.OriginalTitle) ? _result.Name : _result.OriginalTitle;
-            _result.Year = GetItem(input, YearRegex, "Year");
-            _result.Runtime = GetItem(input, RuntimeRegex, "Runtime");
-            _result.Overview = GetItem(input, PlotRegex, "Plot").Trim().Replace("<span>", "").Replace("<p>", "").Replace("<strong>", "").Replace("</strong>", "").Replace("<br />", "").
-                            Replace("</p>", "").Replace("<span class=\"source\">", "").Replace("</span>","").Replace("&nbsp;", "").Trim('\n').Trim('\t');
-            _result.Rating = GetItem(input, RatingRegex, "Rating").Replace(",", ".");
-            _result.Genre.AddRange(GetItems(input, GenresRegex, "Genre"));
-            //_result.ReleaseDate = GetItem(input, "data premiery:.*?<strong>(?<1>.*?)</strong>", 1);
-            _result.Director.AddRange(GetItems(input, DirectorRegex, "Director"));
-            _result.Cast.AddRange(GetItems(input, ActorsRegex, "Actor"));
-            _result.Countries.AddRange(GetItems(input, CountryRegex, "Country"));
-
-            return _result;
-        }
-
-
-        protected override bool ProcessVisualSection(string relLink, MovieInfo movieInfo, string id)
-        {
-            return false;
-        }
-
-        private bool ProcessPage(string input, string id, bool skipImages, string link)
-        {
-            bool _result = false;
-
-            if (!string.IsNullOrEmpty(input))
-            {
-                MovieInfo _movieInfo = GetMovieInfo(input);
-
-                if (!string.IsNullOrEmpty(_movieInfo.Year) && !string.IsNullOrEmpty(this.Year) && (_movieInfo.Year != this.Year))
-                {
-                    return false;
-                }
-
-                string _title = _movieInfo.Name;
-                string _imageUrl = GetItem(input, CoverRegex, "Cover");
-
-                if (!string.IsNullOrEmpty(_title))
-                {
-                    ResultMovieItem _movieItem = new ResultMovieItem(id, _title, _imageUrl, this.CollectorName);
-                    _movieItem.MovieInfo = _movieInfo;
-                    _movieItem.CollectorMovieUrl = link;
-                    ResultsList.Add(_movieItem);
-                    _result = true;
-                }
-
-                if (!skipImages && !string.IsNullOrEmpty(VisualSectionRegex))
-                {
-                    // process the VisualSection if any
-                    bool _res = ProcessVisualSection(GetItem(input, VisualSectionRegex, 1), _movieInfo, id);
-                    if (_res)
-                    {
-                        _result = true;
-                    }
-                }
-            }
-
-            return _result;
-        }
-
-        private static bool m_GotCookie = false;
 
         public override bool GetResults(string keywords, string imdbID, bool skipImages)
         {
-            bool _result = false;
-
-            // must get the cookies once and remember them
-            if (!m_GotCookie)
+            if (string.IsNullOrEmpty(keywords))
             {
-                Helpers.GetPage("http://www.filmweb.pl", null, Encoding.UTF8, "", true, true);
+                return false;
+            }
+            JToken _search = GetJson(string.Format("{0}/live/search?query={1}", Api, Uri.EscapeDataString(keywords)));
+            JArray _hits = _search != null ? _search.SelectToken("searchHits") as JArray : null;
+            if (_hits == null)
+            {
+                return false;
             }
 
-            string _s = string.Format("{0}", SearchMask);
-            string _resultsPage = Helpers.GetPage(string.Format(_s, keywords.Replace(" ", "+")), null, Encoding.UTF8, "", true, true);
-            if (!string.IsNullOrEmpty(_resultsPage))
+            foreach (JToken _hit in _hits.Where(x => Str(x, "type") == "film" || Str(x, "type") == "serial").Take(MaxResults))
             {
-                Regex _reg = new Regex(SearchListRegex, RegexOptions.IgnoreCase | RegexOptions.Singleline);
-                if (_reg.IsMatch(_resultsPage))
+                if (FileManager.CancellationPending)
                 {
-                    // we got the results page
-                    foreach (Match _match in _reg.Matches(_resultsPage))
+                    break;
+                }
+                try
+                {
+                    string _id = Str(_hit, "id");
+                    string _kind = Str(_hit, "type");
+                    JToken _infoJson = GetJson(string.Format("{0}/title/{1}/info", Api, _id));
+                    if (_infoJson == null)
                     {
-                        string _relLink = _match.Groups["Link"].Value;
-                        string _link = string.Format("http://www.filmweb.pl{0}", _relLink); 
-                        //string _title = _match.Groups["Title"].Value.Replace("<b>", "").Replace("</b>", "").Trim();
-                        string _id = _relLink; // use _relLink as the movies have no ID on this website
+                        continue;
+                    }
+                    MovieInfo _info = new MovieInfo();
+                    _info.Name = Str(_infoJson, "title");
+                    _info.OriginalTitle = Str(_infoJson, "originalTitle") ?? _info.Name;
+                    _info.Year = Str(_infoJson, "year");
+                    if (string.IsNullOrEmpty(_info.Name) || !IsValidYear(_info.Year))
+                    {
+                        continue;
+                    }
 
-                        if (FileManager.CancellationPending)
+                    JToken _preview = GetJson(string.Format("{0}/{1}/{2}/preview", Api, _kind, _id));
+                    if (_preview != null)
+                    {
+                        _info.Overview = CleanMarkup(Str(_preview, "plot.synopsis"));
+                        _info.Director.AddRange(((_preview.SelectToken("directors") as JArray) ?? new JArray()).Select(x => Str(x, "name")).Where(x => !string.IsNullOrEmpty(x)));
+                        _info.Cast.AddRange(((_preview.SelectToken("mainCast") as JArray) ?? new JArray()).Select(x => Str(x, "name")).Where(x => !string.IsNullOrEmpty(x)));
+                        _info.Genre.AddRange(((_preview.SelectToken("genres") as JArray) ?? new JArray()).Select(x => Str(x, "name.text") ?? Str(x, "name")).Where(x => !string.IsNullOrEmpty(x)));
+                        _info.Countries.AddRange(((_preview.SelectToken("countries") as JArray) ?? new JArray()).Select(x => Str(x, "name")).Where(x => !string.IsNullOrEmpty(x)));
+                        string _duration = Str(_preview, "duration");
+                        if (!string.IsNullOrEmpty(_duration) && _duration != "0")
                         {
-                            return ResultsList.Count != 0;
-                        }
-
-                        string _page = Helpers.GetPage(_link, null, Encoding.UTF8, "", true, true);
-                        if (!string.IsNullOrEmpty(_page))
-                        {
-                            bool _r = ProcessPage(_page, _id, skipImages, _link);
-                            if (_r)
-                            {
-                                _result = true;
-                            }
+                            _info.Runtime = _duration;
                         }
                     }
+                    // the longer description, when there is one
+                    JToken _desc = GetJson(string.Format("{0}/{1}/{2}/description", Api, _kind, _id));
+                    string _long = CleanMarkup(Str(_desc, "synopsis"));
+                    if (!string.IsNullOrEmpty(_long))
+                    {
+                        _info.Overview = _long;
+                    }
+                    JToken _rating = GetJson(string.Format("{0}/{1}/{2}/rating", Api, _kind, _id));
+                    double _rate;
+                    if (double.TryParse(Str(_rating, "rate"), NumberStyles.Float, CultureInfo.InvariantCulture, out _rate) && _rate > 0)
+                    {
+                        _info.Rating = _rate.ToString("0.#", CultureInfo.InvariantCulture);
+                    }
+
+                    // posterPath "/06/28/628/7685907_1.$.jpg": $ = size index, 3 is the largest public size
+                    string _posterPath = Str(_infoJson, "posterPath");
+                    string _poster = string.IsNullOrEmpty(_posterPath) ? null : PosterBase + _posterPath.Replace("$", "3");
+
+                    ResultMovieItem _item = new ResultMovieItem(_id, _info.Name, _poster, CollectorName);
+                    _item.MovieInfo = _info;
+                    _item.CollectorMovieUrl = string.Format("{0}/{1}/x-{2}-{3}", Host, _kind == "serial" ? "serial" : "film", _info.Year, _id);
+                    ResultsList.Add(_item);
                 }
-                //else
-                //{
-                //    // direct page
-                //    bool _r = ProcessPage(_resultsPage, null, skipImages);
-                //    if (_r)
-                //    {
-                //        _result = true;
-                //    }
-                //}
-
+                catch (Exception ex)
+                {
+                    Loggy.Logger.DebugException("Filmweb", ex);
+                }
             }
-
-            return _result;
+            return ResultsList.Count != 0;
         }
     }
 }

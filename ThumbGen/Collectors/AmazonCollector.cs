@@ -17,6 +17,16 @@ namespace ThumbGen
 {
     internal abstract class AmazonCollectorBase : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "Amazon shut down the Product Advertising API endpoint this uses (HTTP 410 Gone)"; }
+        }
+
         // Amazon IDs
         private const string accessKeyId = "AKIAJ4ETWEHI44HSTRSQ";
         private const string secretKey = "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";

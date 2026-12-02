@@ -32,7 +32,7 @@ namespace AlloCine
 
         public AlloCineApi()
         {
-            client = new WebClient { BaseAddress = AlloCineBaseAddress, Encoding = Encoding.UTF8 };
+            client = new TimeoutWebClient { BaseAddress = AlloCineBaseAddress, Encoding = Encoding.UTF8 };
         }
 
         private readonly Random rand = new Random();

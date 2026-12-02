@@ -189,7 +189,10 @@ namespace ThumbGen
                 Collectors = new ObservableCollection<CollectorNode>();
                 foreach (BaseCollector _bc in BaseCollector.MovieCollectors.Values)
                 {
-                    Collectors.Add(new CollectorNode(null, false, _bc));
+                    CollectorNode _node = new CollectorNode(null, false, _bc);
+                    // dead sites are shown grayed out and can't be selected
+                    _node.IsEnabled = !_bc.IsDead;
+                    Collectors.Add(_node);
                 }
 
                 collectorsBox.DataContext = Collectors;
@@ -224,10 +227,7 @@ namespace ThumbGen
 
             }
 
-            if (FileManager.Configuration.Options.AutoCheckUpdates)
-            {
-                CheckForUpdates(true);
-            }
+            // update check disabled: the update server (thumbgen.org) no longer exists
         }
 
         private void UpdateCollectorsSelection(ItemCollection items)
@@ -266,7 +266,8 @@ namespace ThumbGen
                         {
                             if (string.Compare(_collector.Name, _s, true) == 0)
                             {
-                                _collector.IsSelected = true;
+                                // a dead collector stays unselected even if the profile lists it
+                                _collector.IsSelected = _collector.IsEnabled;
                                 break;
                             }
                         }
@@ -385,6 +386,11 @@ namespace ThumbGen
         private const string UPDATES_REPOSITORY = "http://thumbgen.org/updates";
         private void CheckForUpdates(bool isAutoUpdate)
         {
+            // thumbgen.org is gone (DNS no longer resolves): nothing to check against
+            if (UPDATES_HOST != null)
+            {
+                return;
+            }
             UpdatesManager _updater = new UpdatesManager(isAutoUpdate, UPDATES_HOST, UPDATES_REPOSITORY);
             _updater.Processing += _update_Processing;
             _updater.Processed += _update_Processed;
@@ -513,6 +519,80 @@ namespace ThumbGen
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
             SplashWindow.ShowAbout(this);
+        }
+
+        private void btnSheetText_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                new SheetAdjustmentsWindow { Owner = this }.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.ErrorException("Cannot show sheet text adjustments", ex);
+            }
+        }
+
+        private void btnApiKeys_Click(object sender, RoutedEventArgs e)
+        {
+            TheRibbon.IsBackstageOpen = false;
+            ShowApiKeys(null);
+        }
+
+        private void SetupApiKey_Click(object sender, RoutedEventArgs e)
+        {
+            FrameworkElement _fe = sender as FrameworkElement;
+            ShowApiKeys(_fe != null ? _fe.Tag as string : null);
+        }
+
+        private void ShowApiKeys(string serviceId)
+        {
+            try
+            {
+                if (ApiKeysWindow.ShowFor(this, serviceId) == true)
+                {
+                    RefreshCollectorAvailability();
+                }
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.ErrorException("Cannot show API keys window", ex);
+            }
+        }
+
+        /// <summary>Re-evaluates which collectors are usable (e.g. after an API key was entered).</summary>
+        private void RefreshCollectorAvailability()
+        {
+            if (Collectors == null)
+            {
+                return;
+            }
+            foreach (CollectorNode _node in Collectors)
+            {
+                if (_node.Collector != null)
+                {
+                    bool _usable = !_node.Collector.IsDead;
+                    _node.IsEnabled = _usable;
+                    if (!_usable)
+                    {
+                        _node.IsSelected = false;
+                    }
+                }
+            }
+            // the template binds Collector.NeedsKeySetup / DisplayTooltip, which do not notify: rebuild the items
+            collectorsBox.Items.Refresh();
+        }
+
+        private void CopyReportLink_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText("https://github.com/Heyman1Niceshot/ThumbGen/issues");
+            }
+            catch (Exception ex)
+            {
+                Loggy.Logger.DebugException("clipboard", ex);
+            }
         }
 
         private void btnOptions_Click(object sender, RoutedEventArgs e)

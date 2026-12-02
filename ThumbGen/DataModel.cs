@@ -35,8 +35,33 @@ namespace ThumbGen
         public bool IsScreenshot { get; set; }
         public bool IsBanner { get; set; }
 
-        public string Width { get; set; }
-        public string Height { get; set; }
+        private string m_Width;
+        public string Width
+        {
+            get { return m_Width; }
+            set { m_Width = value; NotifyPropertyChanged("Width"); }
+        }
+
+        private string m_Height;
+        public string Height
+        {
+            get { return m_Height; }
+            set { m_Height = value; NotifyPropertyChanged("Height"); }
+        }
+
+        /// <summary>
+        /// Fills an unknown size ("?") from an image that was loaded from the original URL
+        /// (the tile shows the original when the source has no separate thumbnail).
+        /// </summary>
+        public void SetSizeFromLoadedImage(string loadedUrl, int pixelWidth, int pixelHeight)
+        {
+            if (pixelWidth > 1 && pixelHeight > 1 && Width == "?" &&
+                string.Equals(loadedUrl, OriginalUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                Width = pixelWidth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Height = pixelHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
 
         public string CollectorName { get; private set; }
 
@@ -169,6 +194,22 @@ namespace ThumbGen
 
         [XmlElement(ElementName = "metascore")]
         public string Metascore { get; set; }
+
+        /// <summary>Rotten Tomatoes Tomatometer (critics), 0-100.</summary>
+        [XmlElement(ElementName = "rtcritics")]
+        public string RottenTomatoesCritics { get; set; }
+
+        /// <summary>Rotten Tomatoes Popcornmeter (audience), 0-100.</summary>
+        [XmlElement(ElementName = "rtaudience")]
+        public string RottenTomatoesAudience { get; set; }
+
+        /// <summary>Letterboxd average rating, 0-5.</summary>
+        [XmlElement(ElementName = "letterboxdrating")]
+        public string LetterboxdRating { get; set; }
+
+        /// <summary>Trakt rating, 0-100.</summary>
+        [XmlElement(ElementName = "traktrating")]
+        public string TraktRating { get; set; }
 
         [XmlElement(ElementName = "trailer")]
         public string Trailer { get; set; }

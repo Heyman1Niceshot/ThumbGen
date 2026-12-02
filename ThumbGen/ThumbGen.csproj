@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -10,7 +10,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>ThumbGen</RootNamespace>
     <AssemblyName>ThumbGen</AssemblyName>
-    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <WarningLevel>4</WarningLevel>
@@ -145,6 +145,7 @@
     </Reference>
     <Reference Include="System.Data" />
     <Reference Include="System.Xml" />
+    <Reference Include="System.Xaml" />
     <Reference Include="ThumbGen.Renderer, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\3rdParty\ThumbGen.Renderer.dll</HintPath>
@@ -359,6 +360,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="ApiKeysWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="UserControls\ProfileSelector.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -563,6 +568,30 @@
     <Compile Include="FileManager.cs" />
     <Compile Include="Helpers\FileInfoItem.cs" />
     <Compile Include="Helpers\Helpers.cs" />
+    <Compile Include="Helpers\WebDefaults.cs" />
+    <Compile Include="Collectors\TvJsonCollectorBase.cs" />
+    <Compile Include="Collectors\TVmazeCollector.cs" />
+    <Compile Include="Collectors\TheMovieDbTVCollector.cs" />
+    <Compile Include="Collectors\AniListCollector.cs" />
+    <Compile Include="Collectors\KeyedCollectorBase.cs" />
+    <Compile Include="Collectors\FanartTvCollector.cs" />
+    <Compile Include="Collectors\OmdbCollector.cs" />
+    <Compile Include="Collectors\MdbListCollector.cs" />
+    <Compile Include="Helpers\ApiKeys.cs" />
+    <Compile Include="Helpers\PageMeta.cs" />
+    <Compile Include="Collectors\RottenTomatoesCollector.cs" />
+    <Compile Include="Collectors\LetterboxdCollector.cs" />
+    <Compile Include="Collectors\TraktSimklCollectors.cs" />
+    <Compile Include="Collectors\OpenDataCollectors.cs" />
+    <Compile Include="MovieSheets\SheetTextFitter.cs" />
+    <Compile Include="MovieSheets\SheetAdjustmentsWindow.cs" />
+    <Compile Include="Helpers\ImdbData.cs" />
+    <Compile Include="Helpers\Ratings.cs" />
+    <Compile Include="Helpers\ImageConvert.cs" />
+    <Compile Include="Helpers\ImageHeader.cs" />
+    <Compile Include="ApiKeysWindow.xaml.cs">
+      <DependentUpon>ApiKeysWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Helpers\AsyncImageDownloader.cs" />
     <Compile Include="Helpers\HyperlinkController.cs" />
     <Compile Include="Helpers\PasswordBoxAssistant.cs" />

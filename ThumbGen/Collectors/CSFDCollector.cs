@@ -10,6 +10,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.CSFD)]
     internal class CSFDCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "csfd.cz shows a bot-check page to automated requests"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.CSFD; }

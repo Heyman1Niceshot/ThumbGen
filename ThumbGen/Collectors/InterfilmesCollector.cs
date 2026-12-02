@@ -9,6 +9,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.INTERFILMES)]
     internal class InterfilmesCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "interfilmes.com search no longer works (HTTP 405 / empty page)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.INTERFILMES; }

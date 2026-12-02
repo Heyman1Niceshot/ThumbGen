@@ -9,6 +9,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.FILMZDK)]
     internal class FilmzCollector: BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "filmz.dk search page no longer exists (HTTP 404)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.FILMZDK; }

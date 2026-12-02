@@ -37,7 +37,7 @@ namespace ThumbGen
                 "*.jpg", "*.png", "*.bmp"
             };
 
-        private static string IMAGES_FILTER = "Image Files (JPEG,GIF,BMP,PNG)|*.jpg;*.jpeg;*.gif;*.bmp;*.png|JPEG Files(*.jpg;*.jpeg)|*.jpg;*.jpeg|GIF Files(*.gif)|*.gif|BMP Files(*.bmp)|*.bmp|PNG Files(*.png)|*.png";
+        private static string IMAGES_FILTER = "Image Files (JPEG,GIF,BMP,PNG,WebP)|*.jpg;*.jpeg;*.gif;*.bmp;*.png;*.webp|WebP Files(*.webp)|*.webp|JPEG Files(*.jpg;*.jpeg)|*.jpg;*.jpeg|GIF Files(*.gif)|*.gif|BMP Files(*.bmp)|*.bmp|PNG Files(*.png)|*.png";
 
         public MoviesheetsUpdateManager MetadataManager = null;
         public MoviesheetsUpdateManager ParentFolderMetadataManager = null;
@@ -2602,6 +2602,37 @@ namespace ThumbGen
                 DataObject dragData = new DataObject(Helpers.DRAGDROP_COVER_FORMAT, ResultsTree.SelectedItem);
                 DragDrop.DoDragDrop(newImage, dragData, DragDropEffects.Copy);
             }
+        }
+
+        private readonly HashSet<BackdropBase> _sizeRequested = new HashSet<BackdropBase>();
+
+        // a backdrop tile got its image: fill in the size when the source did not report one ("? x ?")
+        private void BackdropImage_TargetUpdated(object sender, RoutedEventArgs e)
+        {
+            System.Windows.Controls.Image _img = sender as System.Windows.Controls.Image;
+            BackdropBase _item = _img != null ? _img.DataContext as BackdropBase : null;
+            if (_item == null || _item.Width != "?")
+            {
+                return;
+            }
+            // read the real size of the full-size image from its first bytes, in the background
+            string _original = _item.OriginalUrl;
+            if (string.IsNullOrEmpty(_original) || _sizeRequested.Contains(_item))
+            {
+                return;
+            }
+            _sizeRequested.Add(_item);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                int[] _size = ImageHeader.GetSize(_original);
+                if (_size != null && _size[0] > 1 && _size[1] > 1)
+                {
+                    this.Dispatcher.BeginInvoke((Action)delegate
+                    {
+                        _item.SetSizeFromLoadedImage(_original, _size[0], _size[1]);
+                    });
+                }
+            });
         }
 
         private void Image_PreviewMouseMove(object sender, MouseEventArgs e)

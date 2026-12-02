@@ -12,7 +12,12 @@ namespace ThumbGen
     internal class TheMovieDbCollector : BaseCollector
     {
         //private const string ACCESS_KEY = "c27cb71cff5bd76e1a7a009380562c62";
-        private const string AccessKey = "d92ba7d657e46f94f26bab7539cc6112";
+        internal const string AccessKey = "d92ba7d657e46f94f26bab7539cc6112";
+
+        // TMDb returns hundreds of "original" posters (~2 MB each) per title; previews of all of them
+        // made the results list crawl. Keep the best voted ones.
+        private const int MaxPosters = 20;
+        private const int MaxBackdrops = 20;
 
         private Tmdb api;
         private TmdbConfiguration configuration;
@@ -165,7 +170,7 @@ namespace ThumbGen
                 // posters
                 if (imagesData.posters.Any())
                 {
-                    foreach (var poster in imagesData.posters.OrderByDescending(x => x.vote_average))
+                    foreach (var poster in imagesData.posters.OrderByDescending(x => x.vote_average).Take(MaxPosters))
                     {
                         var imageUrl = string.Format("{0}{1}{2}", configuration.images.base_url, "original", poster.file_path);
                         AddResultItem(item.id.ToString(CultureInfo.InvariantCulture), movieInfo, imageUrl);
@@ -182,7 +187,7 @@ namespace ThumbGen
                 // backdrops
                 if (imagesData.backdrops.Any())
                 {
-                    foreach (var backdrop in imagesData.backdrops.OrderByDescending(x => x.vote_average))
+                    foreach (var backdrop in imagesData.backdrops.OrderByDescending(x => x.vote_average).Take(MaxBackdrops))
                     {
                         var thumbUrl = string.Format("{0}{1}{2}", configuration.images.base_url, configuration.images.backdrop_sizes.First(), backdrop.file_path);
                         var originalUrl = string.Format("{0}{1}{2}", configuration.images.base_url, "original", backdrop.file_path);

@@ -478,6 +478,22 @@
                                      SelectedValue="{Binding UsageBehaviour}" Background="Transparent"/>
                                         <CheckBox Margin="15 15 0 0" IsChecked="{Binding AlwaysUseIMDbRating}" Content="Use always the IMDb rating"/>
                                         <CheckBox Margin="15 10 0 0" IsChecked="{Binding AutofillIMDbIdForFirstMovieIfMissing}" Content="Auto fill user-selected IMDb Id for the first movie returned by a collector that does not support IMDb"/>
+                                        <!-- Rating shown on movie sheets: Original / Rotten Tomatoes / Both -->
+                                        <GroupBox Header="Rating shown on movie sheets" Margin="10 15 10 0">
+                                            <StackPanel Margin="5">
+                                                <ComboBox Width="360" HorizontalAlignment="Left" SelectedValuePath="Tag"
+                                                          SelectedValue="{Binding Source={x:Static local:FileManager.Configuration}, Path=Options.RatingShown}">
+                                                    <ComboBoxItem Tag="Original" Content="Original (as before: info source / IMDb rating)"/>
+                                                    <ComboBoxItem Tag="RottenTomatoes" Content="Rotten Tomatoes (Tomatometer)"/>
+                                                    <ComboBoxItem Tag="Both" Content="Both (stars from the original, text shows both)"/>
+                                                </ComboBox>
+                                                <TextBlock TextWrapping="Wrap" Margin="0 6 0 2" MaxWidth="560" HorizontalAlignment="Left">
+                                                    Stars and %RATING% follow this choice. Templates can also show each score on its own with these fields (select and copy):
+                                                </TextBlock>
+                                                <TextBox IsReadOnly="True" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" FontFamily="Consolas"
+                                                         Text="%IMDBRATING%  %RT_TOMATOMETER%  %RT_AUDIENCE%  %LETTERBOXDRATING%  %TRAKTRATING%  %RATINGSOURCE%"/>
+                                            </StackPanel>
+                                        </GroupBox>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="IMDb movie preselect dialog" Style="{StaticResource GroupBoxStyle}" Margin="5">
@@ -1094,7 +1110,7 @@
                                 <Button Content="Reset settings" x:Name="ResetAllButton" Click="ResetAllButton_Click" Width="75" HorizontalAlignment="Left" Margin="5"/>
                             </GroupBox>
                             <CheckBox Margin="10" ToolTip="If checked the program checks at startup if there's a new version available"
-                                              IsChecked="{Binding AutoCheckUpdates}" VerticalAlignment="Center">Check for updates at startup</CheckBox>
+                                              IsChecked="{Binding AutoCheckUpdates}" VerticalAlignment="Center" Visibility="Collapsed">Check for updates at startup</CheckBox>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

@@ -11,6 +11,16 @@ namespace ThumbGen
     [MovieCollector(BaseCollector.SINEMALAR)]
     internal class SinemalarCollector : BaseCollector
     {
+        public override bool IsDead
+        {
+            get { return true; }
+        }
+
+        public override string DeadReason
+        {
+            get { return "sinemalar.com search page no longer exists (HTTP 404)"; }
+        }
+
         public override string CollectorName
         {
             get { return BaseCollector.SINEMALAR; }

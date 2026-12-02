@@ -60,7 +60,8 @@
                                     <local:BackstageItem Text="Customize ThumbGen's parameters" Title="Options" IconSource="/Images/options32.png"/>
                                 </Button.Content>
                             </Button>
-                            <Button HorizontalContentAlignment="Left" Margin="10" Click="CheckUpdates_Click" Focusable="False">
+                            <!-- update server thumbgen.org no longer exists -->
+                            <Button HorizontalContentAlignment="Left" Margin="10" Click="CheckUpdates_Click" Focusable="False" Visibility="Collapsed">
                                 <Button.Content>
                                     <local:BackstageItem Text="Get the latest version available for ThumbGen" Title="Check for Updates" IconSource="/Images/updates32.png"/>
                                 </Button.Content>
@@ -142,6 +143,11 @@
                             <fluent:ScreenTip Title="Options" Text="Opens the Options window"/>
                         </fluent:Button.ToolTip>
                     </fluent:Button>
+                    <fluent:Button LargeIcon="/images/options32.png" Text="API keys" Click="btnApiKeys_Click" Margin="0 0 10 0">
+                        <fluent:Button.ToolTip>
+                            <fluent:ScreenTip Title="API keys" Text="Enter your free keys for fanart.tv, OMDb and MDBList (with step-by-step help)"/>
+                        </fluent:Button.ToolTip>
+                    </fluent:Button>
                 </fluent:RibbonGroupBox>
 
                 <fluent:RibbonGroupBox Header="Process">
@@ -158,6 +164,11 @@
                     </fluent:Button>
                 </fluent:RibbonGroupBox>
                 <fluent:RibbonGroupBox Header="Customize">
+                    <fluent:Button LargeIcon="/Images/designer32.png" Text="Sheet text" Click="btnSheetText_Click" Margin="10 0 0 0">
+                        <fluent:Button.ToolTip>
+                            <fluent:ScreenTip Title="Sheet text adjustments" Text="Fix overlapping or too long text on movie sheets: font size, position and box size per text field, with a live preview."/>
+                        </fluent:Button.ToolTip>
+                    </fluent:Button>
                     <fluent:Button Name="btnDesigner" LargeIcon="/Images/designer32.png" Text="ThumbGen Designer" Click="btnDesigner_Click" Margin="10 0 0 0">
                         <fluent:Button.ToolTip>
                             <fluent:ScreenTip Title="Launch ThumbgGen Designer" Text="Opens the ThumbGen Designer application that allows customizing existing or creating new templates.&#x0a;NOTE: If the Designer is not found in ThumbGen's directory you will be redirected to the download location."/>
@@ -293,7 +304,7 @@
                                                 <Image Source="/images/movie.png" HorizontalAlignment="Left" Margin="0 0 0 0" ToolTip="Choose preferred info collector"/>
                                             </StackPanel>
                                             <ListBox Grid.Column="2" Margin="5 0 0 0" Name="collectorsBox" ToolTip="Choose at least one provider from the list"
-                                                     VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="180" MaxWidth="510"
+                                                     VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="180" MaxWidth="540"
                                                      IsSynchronizedWithCurrentItem="True" Focusable="False"
                                                      SelectionMode="Multiple" ItemsSource="{Binding}" FocusVisualStyle="{x:Null}"
                                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" 
@@ -306,16 +317,17 @@
                                                 </ListBox.ItemsPanel>
                                                 <ListBox.ItemTemplate>
                                                     <HierarchicalDataTemplate>
-                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MinWidth="250" ToolTip="{Binding Collector.Tooltip}"
-                                                                    IsEnabled="{Binding Path=IsEnabled}">
-                                                            <StackPanel.Visibility>
+                                                        <!-- the Grid stays enabled so the "Set up" button works on rows that only need an API key -->
+                                                        <Grid VerticalAlignment="Center" MinWidth="250" ToolTip="{Binding Collector.DisplayTooltip}" ToolTipService.ShowOnDisabled="True">
+                                                            <Grid.Visibility>
                                                                 <MultiBinding Converter="{StaticResource AllCollectorsConverter}" Mode="OneWay">
                                                                     <Binding ElementName="cbShowAllCollectors" Path="IsChecked"/>
                                                                     <Binding ElementName="rbPreferredCover" Path="IsChecked"/>
                                                                     <Binding ElementName="rbPreferredInfo" Path="IsChecked"/>
                                                                     <Binding ElementName="cbCollNode" Path="IsChecked"/>
                                                                 </MultiBinding>
-                                                            </StackPanel.Visibility>
+                                                            </Grid.Visibility>
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding Path=IsEnabled}">
                                                             <ContentControl MinWidth="16" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Set this as preferred cover collector">
                                                                 <RadioButton Visibility="{Binding ElementName=cbCollNode, Path=IsChecked, Converter={StaticResource BoolVisibilityConverter}}" 
                                                      VerticalAlignment="Center" GroupName="PrefCoverCollector" IsChecked="{Binding IsPreferedCoverCollector}" x:Name="rbPreferredCover"/>
@@ -330,7 +342,12 @@
                                                             SupportsBackdrops="{Binding Path=Collector.SupportsBackdrops}"
                                                             SupportsMovieInfo="{Binding Path=Collector.SupportsMovieInfo}"
                                                             Country="{Binding Path=Collector.Country}"/>
-                                                        </StackPanel>
+                                                            </StackPanel>
+                                                            <Button Content="Set up" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="6 0 6 0" Margin="0 0 2 0"
+                                                                    Click="SetupApiKey_Click" Tag="{Binding Collector.ApiKeyServiceId}" Cursor="Hand"
+                                                                    ToolTip="Opens the API keys window for this source"
+                                                                    Visibility="{Binding Path=Collector.NeedsKeySetup, Converter={StaticResource BoolVisibilityConverter}}"/>
+                                                        </Grid>
                                                     </HierarchicalDataTemplate>
                                                 </ListBox.ItemTemplate>
                                                 <ListBox.ItemContainerStyle>
@@ -360,9 +377,12 @@
                                                     <Run>Disable search</Run><Run FontSize="9" xml:space="preserve"> (use only own screenshots/images)</Run>
                                                 </TextBlock>
                                             </CheckBox>
-                                            <TextBlock HorizontalAlignment="Center" FontSize="9">
-                                                <Hyperlink NavigateUri="http://thumbgen.org/index.php?option=com_contact&amp;view=contact&amp;id=1&amp;Itemid=56" local:HyperlinkController.NavigatesToUrl="True">Report broken collector</Hyperlink>
-                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <TextBlock FontSize="9" VerticalAlignment="Center">
+                                                    <Hyperlink NavigateUri="https://github.com/Heyman1Niceshot/ThumbGen/issues" local:HyperlinkController.NavigatesToUrl="True">Report broken collector</Hyperlink>
+                                                </TextBlock>
+                                                <Button Content="Copy link" FontSize="9" Padding="4 0 4 0" Margin="6 0 0 0" Click="CopyReportLink_Click" ToolTip="Copies https://github.com/Heyman1Niceshot/ThumbGen/issues"/>
+                                            </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                 </GroupBox>

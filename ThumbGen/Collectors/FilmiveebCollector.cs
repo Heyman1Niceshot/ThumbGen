@@ -46,7 +46,7 @@ namespace ThumbGen
         {
             get
             {
-                return "<a href=\"(?<RelLink>filmid/(?<ID>[0-9]+)/[^[/]+/)\">(?<Title>[^\\(]+)\\((?<Year>\\d{4})\\)</a><br /><span style=\"font-size: 10px\">(?<OriginalTitle>[^<]+)</span>";
+                return "<a href=\"(?<RelLink>filmid/(?<ID>[0-9]+)/[^/\"]+/)\">(?<Title>[^\\(<]+)\\((?<Year>\\d{4})\\)</a>(<br /><span style=\"font-size: 10px\">(?<OriginalTitle>[^<]+)</span>)?";
             }
         }
 

@@ -1032,6 +1032,40 @@ wd_tv.jpg - generic folder sheet ( no mode options currently)
             }
         }
 
+        private bool m_ShrinkSheetTextToFit = true;
+        /// <summary>Shrink movie sheet text that would overflow its box (only those fields change).</summary>
+        public bool ShrinkSheetTextToFit
+        {
+            get
+            {
+                return m_ShrinkSheetTextToFit;
+            }
+            set
+            {
+                m_ShrinkSheetTextToFit = value;
+                NotifyPropertyChanged("ShrinkSheetTextToFit");
+            }
+        }
+
+        private string m_RatingShown = "Original";
+        /// <summary>
+        /// Which rating the movie sheets show in %RATING% / %RATINGSTARS% / %RATINGPERCENT%:
+        /// "Original" (as before: info source / IMDb rating), "RottenTomatoes" (Tomatometer / 10),
+        /// "Both" (original stars, and %RATING% shows both values).
+        /// </summary>
+        public string RatingShown
+        {
+            get
+            {
+                return string.IsNullOrEmpty(m_RatingShown) ? "Original" : m_RatingShown;
+            }
+            set
+            {
+                m_RatingShown = value;
+                NotifyPropertyChanged("RatingShown");
+            }
+        }
+
         private bool m_UseBlacklist;
         public bool UseBlacklist
         {
@@ -4469,7 +4503,11 @@ wd_tv.jpg - generic folder sheet ( no mode options currently)
                         PatchAutoexportNames();
 
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        // used to be swallowed silently: the profile then fell back to defaults
+                        Loggy.Logger.ErrorException("Cannot load profile " + sourceFile, ex);
+                    }
                 }
             }
 

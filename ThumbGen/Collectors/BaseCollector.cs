@@ -57,6 +57,19 @@ namespace ThumbGen
         public const string FILMZDK = "Filmz.dk";
         public const string TORECNET = "Torec.net";
         public const string ALLOCINE = "Allocine.fr";
+        public const string TVMAZE = "TVmaze.com";
+        public const string THEMOVIEDBTV = "TheMovieDB.org TV";
+        public const string FANARTTV = "fanart.tv";
+        public const string OMDB = "OMDb";
+        public const string MDBLIST = "MDBList";
+        public const string ANILIST = "AniList";
+        public const string ROTTENTOMATOES = "Rotten Tomatoes";
+        public const string LETTERBOXD = "Letterboxd";
+        public const string TRAKT = "Trakt";
+        public const string SIMKL = "Simkl";
+        public const string WIKIPEDIA = "Wikipedia";
+        public const string KITSU = "Kitsu";
+        public const string CINEMETA = "IMDb (Cinemeta)";
 
         private const string DEFAULT_PROMPT = "type some keywords here";
 
@@ -93,6 +106,58 @@ namespace ThumbGen
             get
             {
                 return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// True when the site behind this collector no longer works (gone, blocked, paid API...).
+        /// Dead collectors are shown grayed out and are never queried.
+        /// </summary>
+        public virtual bool IsDead
+        {
+            get
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Why the collector is dead (shown as tooltip).</summary>
+        public virtual string DeadReason
+        {
+            get
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Id of the ApiKeys service this collector needs (null = no key needed).</summary>
+        public virtual string ApiKeyServiceId
+        {
+            get
+            {
+                return null;
+            }
+        }
+
+        /// <summary>True when the collector only needs the user's key to work (shows a "Set up" link).</summary>
+        public bool NeedsKeySetup
+        {
+            get
+            {
+                return !string.IsNullOrEmpty(ApiKeyServiceId) && IsDead;
+            }
+        }
+
+        /// <summary>Tooltip for the collectors list: the dead reason if any, else the normal tooltip.</summary>
+        public string DisplayTooltip
+        {
+            get
+            {
+                if (IsDead)
+                {
+                    return string.Format("Unavailable: {0}", string.IsNullOrEmpty(DeadReason) ? "site no longer works" : DeadReason);
+                }
+                return Tooltip;
             }
         }
 
@@ -388,7 +453,9 @@ namespace ThumbGen
         {
             try
             {
-                return MovieCollectors[name];
+                BaseCollector _bc = MovieCollectors[name];
+                // dead collectors behave as if they did not exist (e.g. stale preferred collector in a profile)
+                return _bc != null && _bc.IsDead ? null : _bc;
             }
             catch
             {
