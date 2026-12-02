@@ -462,7 +462,8 @@ namespace ThumbGen
                     downloadedData = memStream.ToArray();
                 }
 
-                return downloadedData;
+                // WebP images become JPEG right away (GDI+ and the sheet renderer cannot read WebP)
+                return ImageConvert.WebPToJpegIfNeeded(downloadedData);
             }
             catch (WebException wex)
             {

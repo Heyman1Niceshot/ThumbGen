@@ -37,7 +37,7 @@ namespace ThumbGen
                 "*.jpg", "*.png", "*.bmp"
             };
 
-        private static string IMAGES_FILTER = "Image Files (JPEG,GIF,BMP,PNG)|*.jpg;*.jpeg;*.gif;*.bmp;*.png|JPEG Files(*.jpg;*.jpeg)|*.jpg;*.jpeg|GIF Files(*.gif)|*.gif|BMP Files(*.bmp)|*.bmp|PNG Files(*.png)|*.png";
+        private static string IMAGES_FILTER = "Image Files (JPEG,GIF,BMP,PNG,WebP)|*.jpg;*.jpeg;*.gif;*.bmp;*.png;*.webp|WebP Files(*.webp)|*.webp|JPEG Files(*.jpg;*.jpeg)|*.jpg;*.jpeg|GIF Files(*.gif)|*.gif|BMP Files(*.bmp)|*.bmp|PNG Files(*.png)|*.png";
 
         public MoviesheetsUpdateManager MetadataManager = null;
         public MoviesheetsUpdateManager ParentFolderMetadataManager = null;
