@@ -483,9 +483,10 @@ namespace ThumbGen
             }
         }
 
-        public static bool ResizeImage(Stream originalImage, Stream destThumbNailFile, long quality, bool keepAspectRatio, bool allowCrop, System.Drawing.Size targetSize, bool forceSkipWatermark)
+        /// <summary>Resizes (and watermarks) the image once; the caller encodes it, possibly several times.</summary>
+        public static Bitmap RenderResized(Stream originalImage, bool keepAspectRatio, bool allowCrop, System.Drawing.Size targetSize, bool forceSkipWatermark)
         {
-            bool _result = false;
+            Bitmap _result = null;
 
             try
             {
@@ -528,18 +529,13 @@ namespace ThumbGen
                             destHeight = (int)(sourceHeight * nPercent);
                         }
 
-                    using (Bitmap thumb = new Bitmap(destWidth, destHeight))
+                    Bitmap thumb = new Bitmap(destWidth, destHeight);
                     {
                         using (Graphics g = Graphics.FromImage(thumb))
                         {
                             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
                             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                             g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
-                            //Set Image codec of JPEG type, the index of JPEG codec is "1"            
-                            System.Drawing.Imaging.ImageCodecInfo codec = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()[1];
-                            //Set the parameters for defining the quality of the thumbnail...         
-                            System.Drawing.Imaging.EncoderParameters eParams = new System.Drawing.Imaging.EncoderParameters(1);
-                            eParams.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
                             //Now draw the image on the instance of thumbnail Bitmap object            
                             g.DrawImage(allowCrop ? _croppedbmp : bmp, new Rectangle(0, 0, destWidth, destHeight));
 
@@ -576,13 +572,7 @@ namespace ThumbGen
                                 catch { }
                             }
 
-                            thumb.Save(destThumbNailFile, codec, eParams);
-                            if (destThumbNailFile.CanSeek)
-                            {
-                                destThumbNailFile.Position = 0;
-                            }
-
-                            _result = true;
+                            _result = thumb;
                         }
                     }
                     if (_croppedbmp != null)
@@ -594,9 +584,38 @@ namespace ThumbGen
             }
             catch
             {
-                _result = false;
+                _result = null;
             }
             return _result;
+        }
+
+        /// <summary>Saves a bitmap as JPEG with the given quality (5-100).</summary>
+        public static void EncodeJpeg(Bitmap bmp, Stream dest, long quality)
+        {
+            System.Drawing.Imaging.ImageCodecInfo codec = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.MimeType == "image/jpeg")
+                                                           ?? System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()[1];
+            using (System.Drawing.Imaging.EncoderParameters eParams = new System.Drawing.Imaging.EncoderParameters(1))
+            {
+                eParams.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, Math.Max(5L, Math.Min(100L, quality)));
+                bmp.Save(dest, codec, eParams);
+            }
+            if (dest.CanSeek)
+            {
+                dest.Position = 0;
+            }
+        }
+
+        public static bool ResizeImage(Stream originalImage, Stream destThumbNailFile, long quality, bool keepAspectRatio, bool allowCrop, System.Drawing.Size targetSize, bool forceSkipWatermark)
+        {
+            using (Bitmap _thumb = RenderResized(originalImage, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+            {
+                if (_thumb == null)
+                {
+                    return false;
+                }
+                EncodeJpeg(_thumb, destThumbNailFile, quality);
+                return true;
+            }
         }
 
         public static System.Windows.Media.Color GetColorFromIndex(int colorIndex)
@@ -672,54 +691,62 @@ namespace ThumbGen
                         }
 
                         Loggy.Logger.Debug(string.Format("Resizing {0} to {1}", imageURL, destinationImagePath));
-                        bool _tooBig = true;
-                        long _quality = 100L;
                         DateTime _start = DateTime.UtcNow;
-                        while (_tooBig)
+                        if (maxFilesize != double.PositiveInfinity)
                         {
-                            if (maxFilesize != double.PositiveInfinity)
+                            // resize ONCE, then find the best JPEG quality that fits the max file size with a
+                            // binary search (about 7 quick encodes). The old loop re-decoded and re-resized the
+                            // image for every quality step (100, 99, ... and down into negative values),
+                            // which could take a minute per image.
+                            using (Bitmap _thumb = Helpers.RenderResized(_ms, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
                             {
-                                using (MemoryStream _destStream = new MemoryStream())
+                                if (_thumb != null)
                                 {
-                                    if (Helpers.ResizeImage(_ms, _destStream, _quality, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+                                    byte[] _best = null;
+                                    long _bestQuality = 0;
+                                    long _lo = 5, _hi = 100;
+                                    while (_lo <= _hi)
                                     {
-                                        long _size = _destStream.Length;
-                                        _tooBig = _size > maxFilesize;
-                                        Loggy.Logger.Debug(string.Format("Q {0}, S {1} - {2}", _quality, _size, _tooBig.ToString()));
-                                        _quality = _quality > 95 ? _quality - 1 : _quality - 5;
-                                        // if not too big, write the stream to file
-                                        if (!_tooBig)
+                                        long _q = (_lo + _hi) / 2;
+                                        using (MemoryStream _destStream = new MemoryStream())
                                         {
-                                            _destStream.CopyTo(destinationImagePath);
+                                            Helpers.EncodeJpeg(_thumb, _destStream, _q);
+                                            if (_destStream.Length <= maxFilesize)
+                                            {
+                                                _best = _destStream.ToArray();
+                                                _bestQuality = _q;
+                                                _lo = _q + 1;
+                                            }
+                                            else
+                                            {
+                                                _hi = _q - 1;
+                                            }
                                         }
                                     }
-                                    else
+                                    if (_best == null)
                                     {
-                                        // no need to save img as it is saved already
-                                        _tooBig = false;
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                // no need to save img as it is saved already
-                                _tooBig = false;
-                                // check if it needs resizing and do it, even if there is no max filesize
-                                if (targetSize.Width != 0 && targetSize.Height != 0)
-                                {
-                                    using (MemoryStream _destStream = new MemoryStream())
-                                    {
-                                        if (Helpers.ResizeImage(_ms, _destStream, _quality, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+                                        // even the lowest quality is too big: keep the smallest possible
+                                        using (MemoryStream _destStream = new MemoryStream())
                                         {
-                                            _destStream.CopyTo(destinationImagePath);
+                                            Helpers.EncodeJpeg(_thumb, _destStream, 5);
+                                            _best = _destStream.ToArray();
+                                            _bestQuality = 5;
                                         }
                                     }
+                                    File.WriteAllBytes(destinationImagePath, _best);
+                                    Loggy.Logger.Debug(string.Format("Saved with quality {0}, {1} bytes (max {2}) in {3:0.00}s", _bestQuality, _best.Length, maxFilesize, (DateTime.UtcNow - _start).TotalSeconds));
                                 }
                             }
-                            // do not try more than 1 minute
-                            if (DateTime.UtcNow - _start > TimeSpan.FromMinutes(1))
+                        }
+                        else if (targetSize.Width != 0 && targetSize.Height != 0)
+                        {
+                            // no max file size: resize only (the original was already copied above)
+                            using (MemoryStream _destStream = new MemoryStream())
                             {
-                                break;
+                                if (Helpers.ResizeImage(_ms, _destStream, 100L, keepAspectRatio, allowCrop, targetSize, forceSkipWatermark))
+                                {
+                                    _destStream.CopyTo(destinationImagePath);
+                                }
                             }
                         }
                         _ms.Dispose();
